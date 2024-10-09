@@ -23,10 +23,27 @@ for (i in 1:length(samples)) {
   object_pp_list[[i]] <- readRDS(file = paste0("data/processed/0_ExploreQC/", samples[[i]], '.rds'))
 }
 
+#From filtered barcode matrices
+object_list <- list()
+
+for (i in 1:length(samples)) {
+  object_list[[i]] <- readRDS(file = paste0("data/raw/obj_cellcalling_filtered/", samples[[i]], '.rds'))
+}
+
 #SAVE-----------------
 #From raw barcode matrices
 for (i in 1:length(object_list)) {
   saveRDS(object_list[[i]], file=paste0("data/raw/obj_cellcalling_raw/", samples[[i]], '.rds'))
+}
+
+#From filtered barcode matrices
+for (i in 1:length(object_list)) {
+  saveRDS(object_list[[i]], file=paste0("data/raw/obj_cellcalling_filtered/", samples[[i]], '.rds'))
+}
+
+#From filtered barcode matrices - w/ metadata, filtered
+for (i in 1:length(object_list)) {
+  saveRDS(object_list[[i]], file=paste0("data/processed_2/", samples[[i]], '.rds'))
 }
 
 #1. Create count matrix + Create Seurat object + Save Seurat object ----------
@@ -74,12 +91,12 @@ for (i in 1:length(samples)) {
 
 
 #3. Calculate cell-level metadata columns: %mtRNA, %rRNA, log10genes per UMI----------
-#Save to same folder
+#Save to folder of processed datasets
 for (i in 1:length(object_list)) {
   object_list[[i]][["percent.mt"]] <- PercentageFeatureSet(object_list[[i]], pattern="^MT-")
   object_list[[i]][["percent.ribo"]] <- PercentageFeatureSet(object_list[[i]], pattern="^RP[SL]")
   object_list[[i]][["log10genesperUMI"]] <- log10(object_list[[i]]$nFeature_RNA) / log10(object_list[[i]]$nCount_RNA)
-  saveRDS(object_list[[i]], file=paste0("data/raw/obj_cellcalling_raw/", samples[[i]], '.rds'))
+  saveRDS(object_list[[i]], file=paste0("data/processed_2/", samples[[i]], '.rds'))
   gc()
 }
   
@@ -135,7 +152,7 @@ for (i in 1:length(object_list)) {
   HiProdmetadata[i, 'Genes.Q100'] <- dist.genes[[5]]
   
   if (i==length(object_list)) {
-    write.xlsx(HiProdmetadata, file = "data/metadata/HiProdmetadata_bysample.xlsx", 
+    write.xlsx(HiProdmetadata, file = "data/metadata/HiProdmetadata_bysample.xlsx",
                sheetName = 'rawbarcodematrix', append = TRUE)
     rm(list = c('dist.mtdna', 'dist.ribo', 'dist.UMI', 'dist.genes'))
   }
@@ -150,7 +167,7 @@ VlnPlot(object_list[[6]], features= "percent.mt",
 #smoothed density plot w/ cutoff value
 currentobject <- 7
 
-ggplot(object_list[[currentobject]]@meta.data, aes(x=nFeature_RNA)) +
+ggplot(object_list[[7]]@meta.data, aes(x=nFeature_RNA)) +
   geom_density(color="black", fill="blue", alpha = 1) + theme_classic() +
   geom_vline(xintercept=700) + scale_x_log10()
 
@@ -199,31 +216,32 @@ ggplot(object_list[[currentobject]]@meta.data, aes(x=nCount_RNA, y=percent.mt, c
 
 #5. Filter datasets by QC metrics (exploratory)----------
 
-object_pp_list <- list()
-currentobject <- 7
-object_pp_list[[currentobject]] <- subset(object_list[[currentobject]], 
-                              subset=percent.mt<5 & nCount_RNA>1500 & nFeature_RNA>700)
+object_list[c(1:5)] <- lapply(X = object_list[c(1:5)], subset, subset = percent.mt<5 & nCount_RNA>5000 & nFeature_RNA>2000)
+
+object_list[[6]] <- subset(object_list[[6]], 
+                           subset=percent.mt<5 & nCount_RNA>5000 & nFeature_RNA>1300)
+
+object_list[[7]] <- subset(object_list[[7]], 
+                              subset=percent.mt<5 & nCount_RNA>1300 & nFeature_RNA>700)
 
 for (i in 1:length(object_pp_list)) {
   saveRDS(object_pp_list[[i]], file=paste0('data/processed/0_ExploreQC/', samples[[i]], '_preprocess.rds'))
 }
 
-rm(object_list)
-gc()
 
 #6. Obtain full gene lists of filtered datasets
-gene_list_full <- rownames(object_pp_list[[1]]@assays$RNA@counts)
+gene_list_full <- rownames(object_list[[1]]@assays$RNA@counts)
 gene_list_full <- sort(gene_list_full)
 genetable <- data.frame(GENES = gene_list_full)
-write.xlsx(genetable, file = "data/metadata/HiProdGeneList.xlsx", 
+write.xlsx(genetable, file = "data/metadata/HiProdGeneList_fbm.xlsx", 
            sheetName = samples[[1]], append = F)
 
 
-for (i in 2:length(object_pp_list)){
-  gene_list_full <- rownames(object_pp_list[[i]]@assays$RNA@counts)
+for (i in 2:length(object_list)){
+  gene_list_full <- rownames(object_list[[i]]@assays$RNA@counts)
   gene_list_full <- sort(gene_list_full)
   genetable <- data.frame(GENES = gene_list_full)
-  write.xlsx(genetable, file = "data/metadata/HiProdGeneList.xlsx", 
+  write.xlsx(genetable, file = "data/metadata/HiProdGeneList_fbm.xlsx", 
            sheetName = samples[[i]], append = T)
   gc()
 }
