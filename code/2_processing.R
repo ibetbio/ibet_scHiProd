@@ -146,11 +146,6 @@ FeaturePlot(object_list[[6]], reduction = "pca", features = "percent.ribo", orde
 
 
 #4. Clustering------------
-# for (i in 1:length(object_list)) {
-#   object_list[[i]] <- FindNeighbors(object = object_list[[i]], dims = 1:12)
-#   object_list[[i]] <- FindClusters(object = object_list[[i]], resolution = c(0.1, 0.2, 0.3, 0.4))
-#   object_list[[i]] <- RunUMAP(object_list[[i]], dims=1:12, reduction="pca")
-# }
 
 object_list[[7]] <- object_list[[7]] %>%
   FindNeighbors(dims = 1:10) %>%   #Dataset-specific number of PCs
@@ -218,6 +213,13 @@ for (i in 1:7){
   }
 }
 
+wrap_plots(silh_plot_list[1:4], ncol = 4) #from patchwork
+wrap_plots(silh_plot_list[5:8], ncol = 4)
+wrap_plots(silh_plot_list[9:12], ncol = 4)
+wrap_plots(silh_plot_list[13:16], ncol = 4)
+wrap_plots(silh_plot_list[17:20], ncol = 4)
+wrap_plots(silh_plot_list[21:24], ncol = 4)
+wrap_plots(silh_plot_list[25:28], ncol = 4)
 
 
 for (i in 1:length(object_list)){

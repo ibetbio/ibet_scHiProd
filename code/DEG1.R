@@ -1,3 +1,4 @@
+library(BiocManager)
 library(tidyverse)
 library(xlsx)
 library(patchwork)
@@ -18,12 +19,16 @@ for (i in 1:7) {
 }
 
 #Single samples
+t12H_inf_pos_virusscores <- readRDS("data/processed_2/1_Clustering/t12H_inf_pos_virusscores.rds")
 t18H_inf_neg_virusscores <- readRDS("data/processed_2/1_Clustering/t18H_inf_neg_virusscores.rds")
 t18H_inf_pos_virusscores <- readRDS("data/processed_2/1_Clustering/t18H_inf_pos_virusscores.rds")
 
 
 #SAVE------------
-saveRDS(t18H_inf_neg_virusscores, file = paste0('data/processed_2/1_Clustering/t18H_inf_neg_virusscores.rds'))
+saveRDS(t12H_inf_pos_virusscores, file = 'data/processed_2/1_Clustering/t12H_inf_pos_virusscores.rds')
+saveRDS(t18H_inf_neg_virusscores, file = 'data/processed_2/1_Clustering/t18H_inf_neg_virusscores.rds')
+saveRDS(t18H_inf_pos_virusscores, file = 'data/processed_2/1_Clustering/t18H_inf_pos_virusscores.rds')
+
 
 
 #FUNCTIONS -----------
@@ -38,13 +43,30 @@ plot_wilcox_group <- function(object, gene_list, ident_test){
       NoLegend() +
       stat_compare_means(comparisons = ident_test, 
                          hide.ns = FALSE,
-                         method = 't.test',
+                         method = 'wilcox.test',
                          paired = F,
                          label = 'p.format')
   }
   purrr::map(gene_list, plot_wilcox) %>% cowplot::plot_grid(plotlist = ., ncol = length(gene_list))
 }
 
+
+plot_ttest_group <- function(object, gene_list, ident_test){
+  plot_ttest <- function(one_gene){
+    VlnPlot(object, 
+            features = one_gene,
+            group.by = "AAV",
+            idents = ident_test[[1]],
+            y.max = 1.05) + 
+      NoLegend() +
+      stat_compare_means(comparisons = ident_test, 
+                         hide.ns = FALSE,
+                         method = 't.test',
+                         paired = F,
+                         label = 'p.format')
+  }
+  purrr::map(gene_list, plot_ttest) %>% cowplot::plot_grid(plotlist = ., ncol = length(gene_list))
+}
 
 #1. Cluster-based DEG------------
 #Differential expression testing
@@ -81,25 +103,25 @@ VlnPlot(object_list[[obj_count]], features = c('CEBPA'), group.by = 'orig.ident'
 
 #2. DEG based on manual population gating -----------
 #2.1. Classify as producers vs non-producers
-AAVcells <- WhichCells(t18H_inf_neg_virusscores, expression = AAV2gs01 > 0.049)
-notAAVcells <- WhichCells(t18H_inf_neg_virusscores, expression = AAV2gs01 < 0.049)
+AAVcells <- WhichCells(t12H_inf_pos_virusscores, expression = AAV2gs01 > 0.049)
+notAAVcells <- WhichCells(t12H_inf_pos_virusscores, expression = AAV2gs01 < 0.049)
 
-t18H_inf_neg_virusscores@meta.data$AAV <- ifelse(colnames(t18H_inf_neg_virusscores) %in% AAVcells, "Producer", "Non-producer")
+t12H_inf_pos_virusscores@meta.data$AAV <- ifelse(colnames(t12H_inf_pos_virusscores) %in% AAVcells, "Producer", "Non-producer")
 
 #2.2. Confirm prod vs non-prod identity-----
-DimPlot(t18H_inf_neg_virusscores, reduction = "umap", group.by = 'AAV', cols = c('gray93', '#E34A33')) +
-  labs(title = 't18H_inf_neg - AAV producers')
-FeaturePlot(t18H_inf_neg_virusscores, features = 'AAV2gs01', cols = c('gray93', '#E34A33'), reduction = 'umap', order = T) +
-  labs(title = 't18H_inf_neg - AAV2gs01')
+DimPlot(t12H_inf_pos_virusscores, reduction = "umap", group.by = 'AAV', cols = c('gray93', '#E34A33')) +
+  labs(title = 't12H_inf_pos - AAV producers')
+FeaturePlot(t12H_inf_pos_virusscores, features = 'AAV2gs01', cols = c('gray93', '#E34A33'), reduction = 'umap', order = T) +
+  labs(title = 't12H_inf_pos - AAV2gs01')
 
-Idents(t18H_inf_neg_virusscores) <- 'AAV'
+Idents(t12H_inf_pos_virusscores) <- 'AAV'
 
 ident_test_input <- list(c('Producer', 'Non-producer'))
-VlnPlot(t18H_inf_neg_virusscores, 
+VlnPlot(t12H_inf_pos_virusscores, 
         features = 'AAV2gs01',
         group.by = "AAV",
         idents = ident_test_input[[1]],
-        y.max = 4.5) + 
+        y.max = 2.5) + 
    NoLegend() +
    stat_compare_means(comparisons = ident_test_input,
                      hide.ns = FALSE,
@@ -107,47 +129,49 @@ VlnPlot(t18H_inf_neg_virusscores,
                      paired = F,
                      label = 'p.format')
 
-AverageExpression(t18H_inf_neg_virusscores, features = 'AAV2gs01', group.by = 'AAV', layer = 'data')
-?AverageExpression
+# AverageExpression(t18H_inf_pos_virusscores, features = 'AAV2gs01', group.by = 'AAV', layer = 'data')
+# ?AverageExpression
 
 aavexpdata_prod <- FetchData(
-  t18H_inf_neg_virusscores,
+  t12H_inf_pos_virusscores,
   vars = 'AAV2gs01',
   cells = AAVcells,
   layer = 'data',
   clean = TRUE)
 median(aavexpdata_prod$AAV2gs01)
+mean(aavexpdata_prod$AAV2gs01)
 
 aavexpdata_nonprod <- FetchData(
-  t18H_inf_neg_virusscores,
+  t12H_inf_pos_virusscores,
   vars = 'AAV2gs01',
   cells = notAAVcells,
   layer = 'data',
   clean = TRUE)
 median(aavexpdata_nonprod$AAV2gs01)
-
+mean(aavexpdata_nonprod$AAV2gs01)
 
 #2.3. Compare AdV infection metrics------
-Idents(t18H_inf_neg_virusscores) <- 'AAV'
-VlnPlot(t18H_inf_neg_virusscores, features = c('EarlyGenes_UCell', 'LateGenes_UCell', 'IntGenes_UCell'))
+Idents(t12H_inf_pos_virusscores) <- 'AAV'
+VlnPlot(t12H_inf_pos_virusscores, features = c('EarlyGenes_UCell', 'LateGenes_UCell', 'IntGenes_UCell'))
 
 gene_list_input <- c('EarlyGenes_UCell', 'LateGenes_UCell', 'IntGenes_UCell')
 ident_test_input <- list(c('Producer', 'Non-producer'))
-plot_wilcox_group(object = t18H_inf_neg_virusscores, gene_list = gene_list_input, ident_test = ident_test_input)
+plot_wilcox_group(object = t12H_inf_pos_virusscores, gene_list = gene_list_input, ident_test = ident_test_input)
+plot_ttest_group(object = t12H_inf_pos_virusscores, gene_list = gene_list_input, ident_test = ident_test_input)
 
 ##Average expression
-AAVcells <- WhichCells(t18H_inf_neg_virusscores, expression = AAV2gs01 > 0.049)
-notAAVcells <- WhichCells(t18H_inf_neg_virusscores, expression = AAV2gs01 < 0.049)
+AAVcells <- WhichCells(t12H_inf_pos_virusscores, expression = AAV2gs01 > 0.049)
+notAAVcells <- WhichCells(t12H_inf_pos_virusscores, expression = AAV2gs01 < 0.049)
 
 advscoredata_prod <- FetchData(
-  t18H_inf_neg_virusscores,
+  t12H_inf_pos_virusscores,
   vars = gene_list_input,
   cells = AAVcells,
   layer = 'data',
   clean = TRUE)
 
 advscoredata_nonprod <- FetchData(
-  t18H_inf_neg_virusscores,
+  t12H_inf_pos_virusscores,
   vars = gene_list_input,
   cells = notAAVcells,
   layer = 'data',
@@ -156,47 +180,52 @@ advscoredata_nonprod <- FetchData(
 avg_prod <- c(mean(advscoredata_prod$EarlyGenes_UCell), 
               mean(advscoredata_prod$LateGenes_UCell),
               mean(advscoredata_prod$IntGenes_UCell))
+
+avg_prod
   
 avg_nonprod <- c(mean(advscoredata_nonprod$EarlyGenes_UCell), 
                  mean(advscoredata_nonprod$LateGenes_UCell),
                  mean(advscoredata_nonprod$IntGenes_UCell))
+avg_nonprod
 
 ##Median expression
 medians_prod <- c(median(advscoredata_prod$EarlyGenes_UCell), 
                   median(advscoredata_prod$LateGenes_UCell),
                   median(advscoredata_prod$IntGenes_UCell))
+medians_prod
 
 medians_nonprod <- c(median(advscoredata_nonprod$EarlyGenes_UCell), 
                       median(advscoredata_nonprod$LateGenes_UCell),
                       median(advscoredata_nonprod$IntGenes_UCell))
+medians_nonprod
 
 #2.4. Candidate genes----------
 #CEBPA gene
-Idents(t18H_inf_neg_virusscores) <- 'AAV'
+Idents(t12H_inf_pos_virusscores) <- 'AAV'
 
 ident_test_input <- list(c('Producer', 'Non-producer'))
-VlnPlot(t18H_inf_neg_virusscores, 
+VlnPlot(t12H_inf_pos_virusscores, 
         features = 'CEBPA',
         group.by = "AAV",
         idents = ident_test_input[[1]],
-        y.max = 1.2) + 
+        y.max = 1.5) + 
   NoLegend() +
   stat_compare_means(comparisons = ident_test_input,
-                     hide.ns = FALSE,
+                     hide.ns = F,
                      method = 'wilcox.test',
                      paired = F,
                      label = 'p.format')
 
 ##Quantify CEBPA+ cells in each group
-length(WhichCells(t18H_inf_neg_virusscores, cells = AAVcells, expression = CEBPA > 0))
-length(WhichCells(t18H_inf_neg_virusscores, cells = notAAVcells, expression = CEBPA > 0))
+length(WhichCells(t12H_inf_pos_virusscores, cells = AAVcells, expression = CEBPA > 0))
+length(WhichCells(t12H_inf_pos_virusscores, cells = notAAVcells, expression = CEBPA > 0))
 
 #2.5. FindMarkers---------
 library(EnhancedVolcano)
 
-Idents(t18H_inf_neg_virusscores) <- 'AAV'
+Idents(t12H_inf_pos_virusscores) <- 'AAV'
 
-DE_AAV <-  FindMarkers(t18H_inf_neg_virusscores, 
+DE_AAV <-  FindMarkers(t12H_inf_pos_virusscores, 
             ident.1 = "Producer",  
             test.use = "wilcox",
             slot = 'data',
@@ -211,7 +240,7 @@ EnhancedVolcano(DE_AAV,
                 x ="avg_log2FC", 
                 y ="p_val_adj",
                 title = "Producer vs Non-producer",
-                subtitle = '18hpi, DMSO-neg',
+                subtitle = '12hpi, DMSO-pos',
                 pCutoff = 0.001,
                 FCcutoff = 0.585,
                 legendPosition = "top",
@@ -221,11 +250,11 @@ EnhancedVolcano(DE_AAV,
 DE_AAV_up <- DE_AAV[(DE_AAV$p_val_adj < 0.001) & (DE_AAV$avg_log2FC > 0.585), ]
 DE_AAV_down <- DE_AAV[(DE_AAV$p_val_adj < 0.001) & (DE_AAV$avg_log2FC < -0.585), ]
 
-write.xlsx(DE_AAV, file = "output/t18h_inf_neg/DEG_producers-vs-non_20241010.xlsx", 
-           sheetName = 'DEG_wrs_full', append = FALSE)
-write.xlsx(DE_AAV_up, file = "output/t18h_inf_neg/DEG_producers-vs-non_20241010.xlsx", 
+write.xlsx(DE_AAV, file = "output/t12h_inf_pos/DEG_producers-vs-non_20241106.xlsx", 
+           sheetName = 'DEG_wrs_full', append = FALSE) #wrs = wilcoxon rank sum
+write.xlsx(DE_AAV_up, file = "output/t12h_inf_pos/DEG_producers-vs-non_20241106.xlsx", 
            sheetName = 'DEG_wrs_up', append = T)
-write.xlsx(DE_AAV_down, file = "output/t18h_inf_neg/DEG_producers-vs-non_20241010.xlsx", 
+write.xlsx(DE_AAV_down, file = "output/t12h_inf_pos/DEG_producers-vs-non_20241106.xlsx", 
            sheetName = 'DEG_wrs_down', append = T)
 
 ##Convert HGNC symbols to ensembl ID
@@ -239,3 +268,46 @@ symbol_to_ensembl <- getBM(attributes = c('ensembl_gene_id', 'hgnc_symbol'),
                            mart = ensembl)
 
 #2024-10-10: connectivity issues to ensembl servers
+
+#2.6. FindMarkers w/ pseudobulk + DESeq2--------
+#BiocManager::install("DESeq2")
+library(DESeq2)
+
+Idents(t18H_inf_neg_virusscores) <- 'AAV'
+
+t18H_inf_neg_pseudo <- AggregateExpression(t18H_inf_neg_virusscores, 
+                                           return.seurat = TRUE,
+                                           group.by = "AAV", 
+                                           normalization.method = "LogNormalize",
+                                           scale.factor = 10000,
+                                           margin = 1,
+                                           verbose = TRUE)
+
+DE_AAV <-  FindMarkers(t18H_inf_neg_pseudo, 
+                       ident.1 = "Producer",
+                       ident.2 = 'Non-producer',
+                       test.use = "DESeq2",
+                       slot = 'counts',
+                       only.pos = F,
+                       verbose = T)
+
+#2024-10-11: pseudobulk approaches require at least 3 replicates
+
+#2.7. Compare gene lists between conditions
+DE_down_pos <- read.xlsx(file = "output/t18h_inf_pos/DEG_producers-vs-non_20241011.xlsx", 
+          sheetName = 'DEG_wrs_down')
+DE_down_neg <- read.xlsx(file = "output/t18h_inf_neg/DEG_producers-vs-non_20241010.xlsx", 
+                         sheetName = 'DEG_wrs_down')
+
+DE_up_pos <- read.xlsx(file = "output/t18h_inf_pos/DEG_producers-vs-non_20241011.xlsx", 
+                         sheetName = 'DEG_wrs_up')
+DE_up_neg <- read.xlsx(file = "output/t18h_inf_neg/DEG_producers-vs-non_20241010.xlsx", 
+                         sheetName = 'DEG_wrs_up')
+
+DE_down_common <- intersect(DE_down_pos$NA., DE_down_neg$NA.)
+DE_down_common
+
+DE_up_common <- intersect(DE_up_pos$NA., DE_up_neg$NA.)
+DE_up_common
+
+

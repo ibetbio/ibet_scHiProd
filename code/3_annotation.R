@@ -27,10 +27,15 @@ for (i in 1:7) {
   object_list[[i]] <- readRDS(file=paste0('data/processed/1_Clustering/', samples[[i]], '_advscores.rds'))
 }
 
+#With viral gene signature scores (from filtered barcode matrices)
+object_list <- list()
+for (i in 1:7) {
+  object_list[[i]] <- readRDS(file=paste0('data/processed_2/1_Clustering/', samples[[i]], '_virusscores.rds'))
+}
 
 #SAVE------------
 for (i in 1:length(object_list)) {
-  saveRDS(object_list[[i]], file=paste0('data/processed/1_Clustering/', samples[[i]], '_advscores.rds'))
+  saveRDS(object_list[[i]], file=paste0('data/processed_2/1_Clustering/', samples[[i]], '_virusscores.rds'))
 }
 
 
@@ -48,12 +53,15 @@ adv5int <- c('ML-L0', 'IVa2')
 adv5_markers <- list(EarlyGenes = adv5early, LateGenes = adv5late, IntGenes = adv5int)
 
 #Calculate signature scores
+object_list <- lapply(object_list, AddModuleScore_UCell, features = adv5_markers)
+
+
 for (i in 1:length(object_list)) {
   object_list[[i]] <- AddModuleScore_UCell(object_list[[i]], features = adv5_markers)
 }
 
 #Visualize AdV score and AAV expression
-Idents(object_list[[2]]) <- "RNA_snn_res.0.3"
+Idents(object_list[[2]]) <- "RNA_snn_res.0.2"
 VlnPlot(object_list[[2]], features = c('EarlyGenes_UCell', 'LateGenes_UCell', 'IntGenes_UCell'))
 VlnPlot(object_list[[2]], features = c('AAV2gs01'))
 
@@ -61,7 +69,7 @@ Idents(object_list[[3]]) <- "RNA_snn_res.0.2"
 VlnPlot(object_list[[3]], features = c('EarlyGenes_UCell', 'LateGenes_UCell', 'IntGenes_UCell'))
 VlnPlot(object_list[[3]], features = c('AAV2gs01'))
 
-Idents(object_list[[6]]) <- "RNA_snn_res.0.3"
+Idents(object_list[[6]]) <- "RNA_snn_res.0.2"
 VlnPlot(object_list[[6]], features = c('EarlyGenes_UCell', 'LateGenes_UCell', 'IntGenes_UCell'))
 VlnPlot(object_list[[6]], features = c('AAV2gs01'))
 
@@ -81,37 +89,9 @@ VlnPlot(object_list[[5]], features = c('EarlyGenes_UCell', 'LateGenes_UCell', 'I
 #AAV genes per cluster / per dataset
 VlnPlot(object_list[[6]], features = c('AAV2gs01'))
 
-VlnPlot(object_list[[6]], features = c('AAV2gs01'), group.by = 'orig.ident') + 
-  NoLegend()
+VlnPlot(object_list[[7]], features = c('AAV2gs01'), group.by = 'orig.ident') + 
+  NoLegend() +
+  geom_hline(yintercept=0.05)
 
-#Differential expression testing
-Idents(object_list[[6]]) <- "RNA_snn_res.0.2"
-Idents(object_list[[7]]) <- "RNA_snn_res.0.2"
+##2024-10-09
 
-##For genes
-FindMarkers(object_list[[7]], ident.1 = "0", ident.2 = "1", 
-            features = "AAV2gs01", test.use = "wilcox",
-            slot = 'data') #FindMarkers does not work with metadata features!
-
-##For metadata features
-test_idents <- list(c('0', '1')) 
-VlnPlot(object_list[[7]], 
-        features = c('LateGenes_UCell'), 
-        idents = test_idents[[1]],
-        y.max = 1.05) + 
-  stat_compare_means(comparisons = test_idents, 
-                     hide.ns = FALSE,
-                     method = 'wilcox.test',
-                     paired = F,
-                     label = 'p.format') #Adding significance to any VlnPlot
-
-
-#2. Candidate genes (from wet lab)--------------
-#CEBPA gene per cluster / per dataset
-obj_count <- 7
-Idents(object_list[[obj_count]]) <- "RNA_snn_res.0.2"
-VlnPlot(object_list[[obj_count]], features = c('CEBPA'))
-
-
-VlnPlot(object_list[[obj_count]], features = c('CEBPA'), group.by = 'orig.ident') + 
-  NoLegend()
