@@ -285,6 +285,21 @@
       ],
       "Hash": "0e5c84e543a3d04ce64c6f60ed46d7eb"
     },
+    "DelayedMatrixStats": {
+      "Package": "DelayedMatrixStats",
+      "Version": "1.24.0",
+      "Source": "Bioconductor",
+      "Requirements": [
+        "DelayedArray",
+        "IRanges",
+        "Matrix",
+        "MatrixGenerics",
+        "S4Vectors",
+        "methods",
+        "sparseMatrixStats"
+      ],
+      "Hash": "71c2d178d33f9d91999f67dc2d53b747"
+    },
     "Deriv": {
       "Package": "Deriv",
       "Version": "4.1.3",
@@ -364,6 +379,27 @@
         "stats"
       ],
       "Hash": "7a29697b75e027767a53fde6c903eca7"
+    },
+    "GA": {
+      "Package": "GA",
+      "Version": "3.2.4",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "Rcpp",
+        "RcppArmadillo",
+        "cli",
+        "crayon",
+        "foreach",
+        "grDevices",
+        "graphics",
+        "iterators",
+        "methods",
+        "stats",
+        "utils"
+      ],
+      "Hash": "e4e170818500f92909d132982721ba96"
     },
     "GenomeInfoDb": {
       "Package": "GenomeInfoDb",
@@ -1133,6 +1169,22 @@
       ],
       "Hash": "caee529bf9710ff6fe1776612fcaa266"
     },
+    "TrajectoryUtils": {
+      "Package": "TrajectoryUtils",
+      "Version": "1.10.1",
+      "Source": "Bioconductor",
+      "Repository": "Bioconductor 3.18",
+      "Requirements": [
+        "Matrix",
+        "S4Vectors",
+        "SingleCellExperiment",
+        "SummarizedExperiment",
+        "igraph",
+        "methods",
+        "stats"
+      ],
+      "Hash": "ce31b2e1c48573fa39ec260d3a0879f2"
+    },
     "UCell": {
       "Package": "UCell",
       "Version": "2.6.2",
@@ -1149,6 +1201,20 @@
         "stats"
       ],
       "Hash": "c0663b44706b1b48c9320c69f89feaa5"
+    },
+    "VGAM": {
+      "Package": "VGAM",
+      "Version": "1.1-12",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "methods",
+        "splines",
+        "stats",
+        "stats4"
+      ],
+      "Hash": "425a07ec335dccb62788ee99d8b8e64a"
     },
     "XML": {
       "Package": "XML",
@@ -1190,6 +1256,17 @@
       ],
       "Hash": "4f57884290cc75ab22f4af9e9d4ca862"
     },
+    "akima": {
+      "Package": "akima",
+      "Version": "0.6-3.4",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "sp"
+      ],
+      "Hash": "e0264d4b3aeefc4362cea5fdbbd8a5c4"
+    },
     "askpass": {
       "Package": "askpass",
       "Version": "1.2.0",
@@ -1199,6 +1276,35 @@
         "sys"
       ],
       "Hash": "cad6cf7f1d5f6e906700b9d3e718c796"
+    },
+    "assertthat": {
+      "Package": "assertthat",
+      "Version": "0.2.1",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "tools"
+      ],
+      "Hash": "50c838a310445e954bc13f26f26a6ecf"
+    },
+    "babelwhale": {
+      "Package": "babelwhale",
+      "Version": "1.2.0",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "crayon",
+        "digest",
+        "dplyr",
+        "dynutils",
+        "fs",
+        "glue",
+        "processx",
+        "purrr",
+        "utils"
+      ],
+      "Hash": "8edacebfe1a278a8f71197665bb278fa"
     },
     "backports": {
       "Package": "backports",
@@ -1219,6 +1325,19 @@
         "R"
       ],
       "Hash": "543776ae6848fde2f48ff3816d0628bc"
+    },
+    "beeswarm": {
+      "Package": "beeswarm",
+      "Version": "0.4.0",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "grDevices",
+        "graphics",
+        "stats",
+        "utils"
+      ],
+      "Hash": "0f4e9d8caa6feaa7e409ae6c30f2ca66"
     },
     "biomaRt": {
       "Package": "biomaRt",
@@ -1449,6 +1568,18 @@
         "withr"
       ],
       "Hash": "528692344d5a174552e3bf7acdfbaebd"
+    },
+    "carrier": {
+      "Package": "carrier",
+      "Version": "0.1.1",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "lobstr",
+        "rlang"
+      ],
+      "Hash": "f734872bffd97db0755c3828cf3f8605"
     },
     "cellranger": {
       "Package": "cellranger",
@@ -1990,6 +2121,239 @@
       ],
       "Hash": "54ed3ea01b11e81a86544faaecfef8e2"
     },
+    "dyndimred": {
+      "Package": "dyndimred",
+      "Version": "1.0.4",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "dynutils",
+        "irlba",
+        "lmds",
+        "stats",
+        "tibble"
+      ],
+      "Hash": "84836aba1255f877136dfd84dbf898fe"
+    },
+    "dynfeature": {
+      "Package": "dynfeature",
+      "Version": "1.0.1",
+      "Source": "GitHub",
+      "RemoteType": "github",
+      "RemoteHost": "api.github.com",
+      "RemoteRepo": "dynfeature",
+      "RemoteUsername": "dynverse",
+      "RemoteRef": "master",
+      "RemoteSha": "b6fa729b1bc531e179aec3f3d7aa14cd8ef2015e",
+      "Requirements": [
+        "R",
+        "dplyr",
+        "dynutils",
+        "dynwrap",
+        "methods",
+        "purrr",
+        "ranger",
+        "reshape2",
+        "testthat",
+        "tibble"
+      ],
+      "Hash": "03fc2eb4d625ec260116b24338efc31a"
+    },
+    "dynguidelines": {
+      "Package": "dynguidelines",
+      "Version": "1.0.1",
+      "Source": "GitHub",
+      "Remotes": "dynverse/dynutils, dynverse/dynwrap",
+      "RemoteType": "github",
+      "RemoteHost": "api.github.com",
+      "RemoteRepo": "dynguidelines",
+      "RemoteUsername": "dynverse",
+      "RemoteRef": "HEAD",
+      "RemoteSha": "57f2da74b28eb7a88a16de11e4c3290e6af9b950",
+      "Requirements": [
+        "R",
+        "VGAM",
+        "akima",
+        "colorspace",
+        "crayon",
+        "dplyr",
+        "dynutils",
+        "dynwrap",
+        "glue",
+        "grDevices",
+        "htmltools",
+        "knitr",
+        "purrr",
+        "shiny",
+        "shinyWidgets",
+        "shinyjs",
+        "stringr",
+        "tibble",
+        "tidyr",
+        "utils",
+        "viridis"
+      ],
+      "Hash": "17383195e9508b52d887738cd7a73e55"
+    },
+    "dynmethods": {
+      "Package": "dynmethods",
+      "Version": "1.0.5.9000",
+      "Source": "GitHub",
+      "RemoteType": "github",
+      "RemoteHost": "api.github.com",
+      "RemoteRepo": "dynmethods",
+      "RemoteUsername": "dynverse",
+      "RemoteRef": "master",
+      "RemoteSha": "90b6208c10bb9a4bf601bdcb3f5fb48f995244b8",
+      "Requirements": [
+        "R",
+        "crayon",
+        "devtools",
+        "dynwrap",
+        "glue",
+        "purrr",
+        "remotes"
+      ],
+      "Hash": "58bea023a9002af9f4934fffbffcf2c8"
+    },
+    "dyno": {
+      "Package": "dyno",
+      "Version": "0.1.2",
+      "Source": "GitHub",
+      "Remotes": "dynverse/dynfeature@master, dynverse/dynguidelines@master, dynverse/dynmethods@master, dynverse/dynplot@master, dynverse/dynwrap@master",
+      "RemoteType": "github",
+      "RemoteHost": "api.github.com",
+      "RemoteRepo": "dyno",
+      "RemoteUsername": "dynverse",
+      "RemoteRef": "HEAD",
+      "RemoteSha": "c46102325bbfb50a8126da3c70086d05b9f13aad",
+      "Requirements": [
+        "R",
+        "dynfeature",
+        "dynguidelines",
+        "dynmethods",
+        "dynplot",
+        "dynwrap"
+      ],
+      "Hash": "4e473474c46287e1855ec701cc66c4a2"
+    },
+    "dynparam": {
+      "Package": "dynparam",
+      "Version": "1.0.2",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "assertthat",
+        "carrier",
+        "dplyr",
+        "dynutils",
+        "magrittr",
+        "purrr",
+        "stringr",
+        "tibble",
+        "tidyr"
+      ],
+      "Hash": "1097da2a437cfc4a3780b1d871a88bd3"
+    },
+    "dynplot": {
+      "Package": "dynplot",
+      "Version": "1.1.2",
+      "Source": "GitHub",
+      "RemoteType": "github",
+      "RemoteHost": "api.github.com",
+      "RemoteRepo": "dynplot",
+      "RemoteUsername": "dynverse",
+      "RemoteRef": "master",
+      "RemoteSha": "d64b25cd58ec9f3c801e5842c90c8ff25e1512ba",
+      "Requirements": [
+        "GA",
+        "MASS",
+        "R",
+        "assertthat",
+        "dplyr",
+        "dyndimred",
+        "dynfeature",
+        "dynutils",
+        "dynwrap",
+        "ggforce",
+        "ggplot2",
+        "ggraph",
+        "ggrepel",
+        "igraph",
+        "methods",
+        "patchwork",
+        "purrr",
+        "reshape2",
+        "tibble",
+        "tidygraph",
+        "tidyr",
+        "vipor"
+      ],
+      "Hash": "aa52d81d2daf3f899ccc0423d7c8e6f2"
+    },
+    "dynutils": {
+      "Package": "dynutils",
+      "Version": "1.0.11",
+      "Source": "GitHub",
+      "RemoteType": "github",
+      "RemoteHost": "api.github.com",
+      "RemoteRepo": "dynutils",
+      "RemoteUsername": "dynverse",
+      "RemoteRef": "HEAD",
+      "RemoteSha": "f26939ec83ebe148bde519472ed353d8fdec76a8",
+      "Requirements": [
+        "Matrix",
+        "R",
+        "Rcpp",
+        "assertthat",
+        "crayon",
+        "desc",
+        "dplyr",
+        "magrittr",
+        "methods",
+        "proxyC",
+        "purrr",
+        "remotes",
+        "stringr",
+        "tibble"
+      ],
+      "Hash": "0a262d94e344c5a8a1455b94cbbbded8"
+    },
+    "dynwrap": {
+      "Package": "dynwrap",
+      "Version": "1.2.4",
+      "Source": "GitHub",
+      "RemoteType": "github",
+      "RemoteHost": "api.github.com",
+      "RemoteRepo": "dynwrap",
+      "RemoteUsername": "dynverse",
+      "RemoteRef": "HEAD",
+      "RemoteSha": "852535635765cfd7db9938c83da96b1e483ec513",
+      "Requirements": [
+        "Matrix",
+        "R",
+        "assertthat",
+        "babelwhale",
+        "crayon",
+        "dplyr",
+        "dynparam",
+        "dynutils",
+        "glue",
+        "igraph",
+        "magrittr",
+        "methods",
+        "processx",
+        "purrr",
+        "readr",
+        "reshape2",
+        "stringr",
+        "tibble",
+        "tidyr",
+        "yaml"
+      ],
+      "Hash": "22a197c7e3e52db84869c61045bbb116"
+    },
     "e1071": {
       "Package": "e1071",
       "Version": "1.7-14",
@@ -2005,6 +2369,23 @@
         "utils"
       ],
       "Hash": "4ef372b716824753719a8a38b258442d"
+    },
+    "edgeR": {
+      "Package": "edgeR",
+      "Version": "4.0.16",
+      "Source": "Bioconductor",
+      "Repository": "Bioconductor 3.18",
+      "Requirements": [
+        "R",
+        "Rcpp",
+        "graphics",
+        "limma",
+        "locfit",
+        "methods",
+        "stats",
+        "utils"
+      ],
+      "Hash": "a0405c7890708dcb53809d46758800f4"
     },
     "ellipsis": {
       "Package": "ellipsis",
@@ -2332,6 +2713,21 @@
         "utils"
       ],
       "Hash": "281e56bcab06202f51be7b50254f2fce"
+    },
+    "ggbeeswarm": {
+      "Package": "ggbeeswarm",
+      "Version": "0.7.2",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "beeswarm",
+        "cli",
+        "ggplot2",
+        "lifecycle",
+        "vipor"
+      ],
+      "Hash": "899f28fe0388b7f687d7453429c2474d"
     },
     "ggforce": {
       "Package": "ggforce",
@@ -3146,6 +3542,19 @@
       ],
       "Hash": "e2fca3e12e4db979dccc6e519b10a7ee"
     },
+    "lmds": {
+      "Package": "lmds",
+      "Version": "0.1.0",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "Matrix",
+        "assertthat",
+        "dynutils",
+        "irlba"
+      ],
+      "Hash": "411e2a28ab33f5d0f3bb2252cf465fb2"
+    },
     "lme4": {
       "Package": "lme4",
       "Version": "1.1-35.5",
@@ -3184,6 +3593,21 @@
         "zoo"
       ],
       "Hash": "c6fafa6cccb1e1dfe7f7d122efd6e6a7"
+    },
+    "lobstr": {
+      "Package": "lobstr",
+      "Version": "1.1.2",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "cpp11",
+        "crayon",
+        "methods",
+        "prettyunits",
+        "rlang"
+      ],
+      "Hash": "f2a94f8fc9db382a642e965339635ad6"
     },
     "locfit": {
       "Package": "locfit",
@@ -3763,6 +4187,20 @@
       ],
       "Hash": "6b01fc98b1e86c4f705ce9dcfd2f57c7"
     },
+    "princurve": {
+      "Package": "princurve",
+      "Version": "2.1.6",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "Rcpp",
+        "grDevices",
+        "graphics",
+        "stats"
+      ],
+      "Hash": "1e3d2690c203c82497e5520ba152d094"
+    },
     "processx": {
       "Package": "processx",
       "Version": "3.8.4",
@@ -3864,6 +4302,20 @@
       ],
       "Hash": "e0ef355c12942cf7a6b91a6cfaea8b3e"
     },
+    "proxyC": {
+      "Package": "proxyC",
+      "Version": "0.4.1",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "Matrix",
+        "R",
+        "Rcpp",
+        "RcppArmadillo",
+        "methods"
+      ],
+      "Hash": "c191fb88562ea58bbae67b7bb3f77522"
+    },
     "ps": {
       "Package": "ps",
       "Version": "1.7.6",
@@ -3954,6 +4406,19 @@
         "stats"
       ],
       "Hash": "b52825075358b1ebd159e262bf40649d"
+    },
+    "ranger": {
+      "Package": "ranger",
+      "Version": "0.17.0",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "Matrix",
+        "R",
+        "Rcpp",
+        "RcppEigen"
+      ],
+      "Hash": "9fe0f505fe36cac3207e0790d21b3676"
     },
     "rappdirs": {
       "Package": "rappdirs",
@@ -4548,6 +5013,36 @@
       ],
       "Hash": "a49e145ac3d0d1299e19ab215504f88e"
     },
+    "shinyWidgets": {
+      "Package": "shinyWidgets",
+      "Version": "0.8.7",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "bslib",
+        "grDevices",
+        "htmltools",
+        "jsonlite",
+        "rlang",
+        "sass",
+        "shiny"
+      ],
+      "Hash": "fd8239886f70daa85c36596214958451"
+    },
+    "shinyjs": {
+      "Package": "shinyjs",
+      "Version": "2.1.0",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "digest",
+        "jsonlite",
+        "shiny"
+      ],
+      "Hash": "802e4786b353a4bb27116957558548d5"
+    },
     "sitmo": {
       "Package": "sitmo",
       "Version": "2.0.2",
@@ -4558,6 +5053,26 @@
         "Rcpp"
       ],
       "Hash": "c956d93f6768a9789edbc13072b70c78"
+    },
+    "slingshot": {
+      "Package": "slingshot",
+      "Version": "2.10.0",
+      "Source": "Bioconductor",
+      "Requirements": [
+        "R",
+        "S4Vectors",
+        "SingleCellExperiment",
+        "SummarizedExperiment",
+        "TrajectoryUtils",
+        "grDevices",
+        "graphics",
+        "igraph",
+        "matrixStats",
+        "methods",
+        "princurve",
+        "stats"
+      ],
+      "Hash": "371f1f03d8e64657f5723882da3e5a24"
     },
     "smoof": {
       "Package": "smoof",
@@ -4625,6 +5140,19 @@
         "methods"
       ],
       "Hash": "ffe1f9e95a4375530747b268f82b5086"
+    },
+    "sparseMatrixStats": {
+      "Package": "sparseMatrixStats",
+      "Version": "1.14.0",
+      "Source": "Bioconductor",
+      "Requirements": [
+        "Matrix",
+        "MatrixGenerics",
+        "Rcpp",
+        "matrixStats",
+        "methods"
+      ],
+      "Hash": "49383d0f6c6152ff7cb594f254c23cc8"
     },
     "spatstat.data": {
       "Package": "spatstat.data",
@@ -4799,6 +5327,18 @@
         "utils"
       ],
       "Hash": "b8e943d262c3da0b0febd3e04517c197"
+    },
+    "svglite": {
+      "Package": "svglite",
+      "Version": "2.1.3",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "cpp11",
+        "systemfonts"
+      ],
+      "Hash": "124a41fdfa23e8691cb744c762f10516"
     },
     "sys": {
       "Package": "sys",
@@ -5022,6 +5562,36 @@
       ],
       "Hash": "be7a76845222ad20adb761f462eed3ea"
     },
+    "tradeSeq": {
+      "Package": "tradeSeq",
+      "Version": "1.16.0",
+      "Source": "Bioconductor",
+      "Requirements": [
+        "Biobase",
+        "BiocParallel",
+        "MASS",
+        "Matrix",
+        "R",
+        "RColorBrewer",
+        "S4Vectors",
+        "SingleCellExperiment",
+        "SummarizedExperiment",
+        "TrajectoryUtils",
+        "edgeR",
+        "ggplot2",
+        "igraph",
+        "magrittr",
+        "matrixStats",
+        "methods",
+        "mgcv",
+        "pbapply",
+        "princurve",
+        "slingshot",
+        "tibble",
+        "viridis"
+      ],
+      "Hash": "1e70e24a47ff3d806080a64df63f8d37"
+    },
     "tweenr": {
       "Package": "tweenr",
       "Version": "2.0.3",
@@ -5143,6 +5713,18 @@
         "rlang"
       ],
       "Hash": "c03fa420630029418f7e6da3667aac4a"
+    },
+    "vipor": {
+      "Package": "vipor",
+      "Version": "0.4.7",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "graphics",
+        "stats"
+      ],
+      "Hash": "86493c62c14eb78140f1725003958a77"
     },
     "viridis": {
       "Package": "viridis",

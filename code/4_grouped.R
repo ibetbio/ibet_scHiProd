@@ -89,7 +89,11 @@ DimPlot(hiprod_full, reduction = "pca", dims = c(1,2), group.by = "Phase") # +
   # labs(title = 'Cell cycle phase')
 
 #mitoGenes distribution
-FeaturePlot(hiprod_full, reduction = "pca", features = "percent.mt", order = TRUE, label = F) & 
+FeaturePlot(hiprod_full, 
+            reduction = "pca", 
+            features = "percent.mt", 
+            order = TRUE, 
+            label = F) & 
   scale_color_viridis_c(option = "H", direction = -1, na.value = "grey50")
 
 #riboGenes distribution

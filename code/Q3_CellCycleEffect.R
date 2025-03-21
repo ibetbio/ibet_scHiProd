@@ -7,6 +7,8 @@ library(RColorBrewer)
 library(viridis)
 library(Seurat)
 library(ggpubr)
+library(svglite)
+
 
 #LOAD------------
 samples <- c('t12H_inf_pos', 't18H_inf_neg', 't18H_inf_pos')
@@ -50,4 +52,82 @@ for (i in 1:length(object_list)) {
 
 countclustercells[[2]]
 
+#2. AAV expression by cell cycle phase
+object_list_AAV <- lapply(object_list, subset, subset = (AAV2gs01>0.049))
+
+p_12hpos <- VlnPlot(object_list_AAV[[1]], 
+                    features = 'AAV2gs01',
+                    group.by = "Phase",
+                    y.max = 2.5,
+                    cols = c('#55A0FB', '#05BE78', '#C0C000')) + 
+  geom_boxplot(width=0.2, fill="white") +
+  labs(title = 'AAV expression (t12H_inf_pos)')
+p_12hpos$layers[[2]]$aes_params$alpha <- 0.2
+p_12hpos
+ggsave('output/CellCycle/12hpos_Vln_AAVbyCellCycle.pdf')
+
+p_18hneg <- VlnPlot(object_list_AAV[[2]], 
+                    features = 'AAV2gs01',
+                    group.by = "Phase",
+                    y.max = 4,
+                    cols = c('#55A0FB', '#05BE78', '#C0C000')) + 
+  geom_boxplot(width=0.2, fill="white") +
+  labs(title = 'AAV expression (t18H_inf_neg)')
+p_18hneg$layers[[2]]$aes_params$alpha <- 0.2
+p_18hneg
+ggsave('output/CellCycle/18hneg_Vln_AAVbyCellCycle.pdf')
+
+p_18hpos <- VlnPlot(object_list_AAV[[3]], 
+                    features = 'AAV2gs01',
+                    group.by = "Phase",
+                    y.max = 4.5,
+                    cols = c('#55A0FB', '#05BE78', '#C0C000')) + 
+  geom_boxplot(width=0.2, fill="white") +
+  labs(title = 'AAV expression (t18H_inf_pos)')
+p_18hpos$layers[[2]]$aes_params$alpha <- 0.2
+p_18hpos
+ggsave('output/CellCycle/18hpos_Vln_AAVbyCellCycle.pdf')
+
+#Statistics
+
+# expressiondata <- pivot_wider(p_18hpos$data,
+#                               names_from = ident,
+#                               values_from = AAV2gs01)
+# head(expressiondata$G1[[1]], 5)
+# wilcox.test(expressiondata$G1[[1]], expressiondata$G2M[[1]], alternative = "two.sided")
+
+
+results_wilcox <- list()
+
+expressiondata <- data.frame(cellID = rownames(p_12hpos$data),
+                                       AAV2gs01 = p_12hpos$data$AAV2gs01,
+                                       ident = p_12hpos$data$ident) %>%
+  pivot_wider(names_from = ident, values_from = AAV2gs01)
+results_wilcox[[1]] <- wilcox.test(expressiondata$G1, expressiondata$G2M, alternative = "two.sided")
+results_wilcox[[2]] <- wilcox.test(expressiondata$G1, expressiondata$S, alternative = "two.sided")
+results_wilcox[[3]] <- wilcox.test(expressiondata$S, expressiondata$G2M, alternative = "two.sided")
+
+results_wilcox[[3]]
+
+
+expressiondata <- data.frame(cellID = rownames(p_18hneg$data),
+                             AAV2gs01 = p_18hneg$data$AAV2gs01,
+                             ident = p_18hneg$data$ident) %>%
+  pivot_wider(names_from = ident, values_from = AAV2gs01)
+results_wilcox[[1]] <- wilcox.test(expressiondata$G1, expressiondata$G2M, alternative = "two.sided")
+results_wilcox[[2]] <- wilcox.test(expressiondata$G1, expressiondata$S, alternative = "two.sided")
+results_wilcox[[3]] <- wilcox.test(expressiondata$S, expressiondata$G2M, alternative = "two.sided")
+
+results_wilcox[[3]]
+
+
+expressiondata <- data.frame(cellID = rownames(p_18hpos$data),
+                             AAV2gs01 = p_18hpos$data$AAV2gs01,
+                             ident = p_18hpos$data$ident) %>%
+  pivot_wider(names_from = ident, values_from = AAV2gs01)
+results_wilcox[[1]] <- wilcox.test(expressiondata$G1, expressiondata$G2M, alternative = "two.sided")
+results_wilcox[[2]] <- wilcox.test(expressiondata$G1, expressiondata$S, alternative = "two.sided")
+results_wilcox[[3]] <- wilcox.test(expressiondata$S, expressiondata$G2M, alternative = "two.sided")
+
+results_wilcox[[3]]
 

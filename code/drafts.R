@@ -4,12 +4,18 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
 ##########################
 
-
-VlnPlot(hiprod_full, features = c('AAV2gs01'), group.by = 'orig.ident') +
-  scale_y_continuous(breaks=seq(0,4.5,0.5)) +
-  geom_hline(yintercept=0.05)
 
 # Fetch the gene expression data
 gene_data <- FetchData(hiprod_full, vars = "AAV2gs01")
