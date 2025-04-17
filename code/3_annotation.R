@@ -41,7 +41,6 @@ for (i in 1:length(object_list)) {
 
 #1.Calculate and plot viral gene signatures (early and late infection)-----------
 #Install UCell
-renv::install("bioc::UCell")
 
 #Define lists of genes for scoring/signatures
 adv5early <- c('E1A', 'E1A.5', 'E1B.2', 'E3', 'E3.3', 'E3.4', 'E3.5', 'E2B', 

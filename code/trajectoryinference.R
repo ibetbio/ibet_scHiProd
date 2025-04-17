@@ -52,7 +52,7 @@ guidelines$methods_selected
 dynwrap::test_docker_installation(detailed = TRUE)
 
 
-#2. Slingshot---------
+#2. Prepare datasets for input---------
 ##Load samples of interest
 samples <- c('t0H', 't12H_inf_neg', 't12H_inf_pos', 't18H_inf_neg', 't18H_inf_pos')
 object_list <- list()
@@ -98,10 +98,59 @@ DimPlot(hiprod_merge, reduction = "umap", group.by = "orig.ident")
 DimPlot(hiprod_merge, reduction = "umap", group.by = "RNA_snn_res.0.2")
 DimPlot(hiprod_merge, reduction = "pca", group.by = "RNA_snn_res.0.4")
 DimPlot(hiprod_merge, reduction = "pca", group.by = "AAV", cols = c('gray93', '#E34A33'))
-FeaturePlot(hiprod_merge, reduction = "pca", features = 'AAV2gs01') 
+FeaturePlot(hiprod_merge, reduction = "pca", features = 'AAV2gs01') +
+  scale_colour_gradientn(colours = brewer.pal(n = 9, name = "Reds"))
+
 
 saveRDS(hiprod_merge, file = 'data/processed_2/hiprod_merge.rds')
 
+#2.1. Explore clustering resoltions----------
+
+cluster_res <- c('0.1', '0.2', '0.3', '0.4')
+countclustercells <- list()
+
+for (j in cluster_res) {
+  Idents(object = hiprod_merge) <- paste0("RNA_snn_res.", j)
+  countclustercells[[j]] <- FetchData(hiprod_merge, vars = c("ident", "orig.ident")) %>%
+    dplyr::count(ident, orig.ident) %>%
+    tidyr::spread(ident, n)
+  if (j=='0.1') {
+    write.xlsx(countclustercells[[j]], 
+               file = 'output/trajectoryinference/hiprod_merge_ClusterCellCounts_20250321.xlsx', 
+               sheetName = paste0('res', j), append = FALSE)
+  } else {
+    write.xlsx(countclustercells[[j]], 
+               file = 'output/trajectoryinference/hiprod_merge_ClusterCellCounts_20250321.xlsx', 
+               sheetName = paste0('res', j), append = TRUE)
+  }
+}
+
+countclustercells <- list()
+for (j in cluster_res) {
+  Idents(object = hiprod_merge) <- paste0("RNA_snn_res.", j)
+  countclustercells[[j]] <- FetchData(hiprod_merge, vars = c("ident", "AAV")) %>%
+    dplyr::count(ident, AAV) %>%
+    tidyr::spread(ident, n)
+    write.xlsx(countclustercells[[j]], 
+               file = 'output/trajectoryinference/hiprod_merge_ClusterCellCounts_20250321.xlsx', 
+               sheetName = paste0('res', j, '_AAV'), append = TRUE)
+}
+
+
+hiprod_AAV <- subset(hiprod_merge, subset=(AAV2gs01>0.049)) %>%
+  NormalizeData(normalization.method = "LogNormalize", scale.factor = 10000, verbose = TRUE) %>%
+  FindVariableFeatures(selection.method = "vst", nfeatures = 2000, verbose = TRUE) %>%
+  ScaleData(do.scale = TRUE, do.center = TRUE, verbose = TRUE) %>%
+  RunPCA(verbose = FALSE)
+
+VlnPlot(hiprod_AAV, 
+        features = 'AAV2gs01',
+        group.by = "RNA_snn_res.0.1",
+        pt.size = 0.2) +
+  geom_boxplot(width=0.1, fill="white") +
+  NoLegend()
+
+#3. Slingshot-----------
 ##OPTION 1 - Convert to SCE object--------
 hiprod_SCE <- as.SingleCellExperiment(hiprod_merge)
 hiprod_SCE
@@ -131,8 +180,10 @@ saveRDS(hiprod_SCE, file = 'data/processed_2/hiprod_SCE_slingshot.rds')
 
 ##OPTION 2 - extract data to be passed to Slingshot---------
 dimred <- hiprod_merge@reductions$pca@cell.embeddings[, 1:34]
-clustering <- hiprod_merge$RNA_snn_res.0.4
+clustering <- hiprod_merge$RNA_snn_res.0.3
 prodstatus <- hiprod_merge$AAV
+
+
 
 #Slingshot
 library(slingshot)
@@ -147,28 +198,34 @@ lineages <- getLineages(data = dimred,
                         end.clus = '0')
 lineages@metadata$lineages
 
-colors <- brewer.pal(9,'Set1')[clustering]
+colors <- brewer.pal(length(levels(clustering)),'Set1')[clustering]
+
+library(scales)
+colors <- hue_pal()(length(levels(clustering)))[clustering]
 
 mm <- sparse.model.matrix(~ 0 + factor(clustering)) #Calculate cluster centroids (for plotting the labels later)
 colnames(mm) <- levels(factor(clustering))
 centroids <- as.matrix(t(t(dimred) %*% mm) / Matrix::colSums(mm))
+rm(mm)
 
+{
+  plot(dimred, 
+      col = colors, 
+      pch = 16, 
+      cex = 0.3,
+      asp = 1)
+  lines(as.SlingshotDataSet(lineages), 
+        lwd = 2, 
+        type = 'lineages', 
+        col = "black", 
+        cex = 2)
+  text(centroids, 
+       labels = rownames(centroids), 
+       cex = 0.8, 
+       font = 2, 
+       col = "white")
+  }
 
-plot(dimred, 
-     col = colors, 
-     pch = 16, 
-     cex = 0.3,
-     asp = 1)
-lines(as.SlingshotDataSet(lineages), 
-      lwd = 2, 
-      type = 'lineages', 
-      col = "black", 
-      cex = 2)
-text(centroids, 
-     labels = rownames(centroids), 
-     cex = 0.8, 
-     font = 2, 
-     col = "white")
 
 
 ##Principal curves----------
@@ -178,22 +235,24 @@ curves <- getCurves(data = lineages,
                     stretch = 2,
                     allow.breaks = F,
                     shrink = T)
+{
+  plot(dimred, 
+      col = colors, 
+      pch = 16, 
+      cex = 0.3,
+      asp = 1)
+  lines(as.SlingshotDataSet(curves), 
+        lwd = 2, 
+        type = 'curves', 
+        col = "black", 
+        cex = 2)
+  text(centroids, 
+       labels = rownames(centroids), 
+       cex = 2, 
+       font = 1, 
+       col = "black")
+  }
 
-plot(dimred, 
-     col = colors, 
-     pch = 16, 
-     cex = 0.3,
-     asp = 1)
-lines(as.SlingshotDataSet(curves), 
-      lwd = 2, 
-      type = 'curves', 
-      col = "black", 
-      cex = 2)
-text(centroids, 
-     labels = rownames(centroids), 
-     cex = 2, 
-     font = 2, 
-     col = "black")
 
 ##Pseudotime---------
 pseudotime <- slingPseudotime(curves, na = FALSE)
@@ -206,6 +265,7 @@ pal <- viridis(100, end = 0.95)
 colors <- pal[cut(pseudotime[,lineage_names[1]], breaks = 100)]
 range <- seq(min(pseudotime), max(pseudotime), length.out = 6) %>%
   round(digits = 0)
+
 {
   plot(dimred, 
        col = colors, 
@@ -230,12 +290,13 @@ range <- seq(min(pseudotime), max(pseudotime), length.out = 6) %>%
        col = "white")
 }
 
-pseudotime.df <- as.data.frame(pseudotime)
-pseudotime.df[['cluster']] <- clustering
-pseudotime.df[['producers']] <- prodstatus
 
 #Pseudotime of each Cluster
 library(ggbeeswarm)
+
+pseudotime.df <- as.data.frame(pseudotime)
+pseudotime.df[['cluster']] <- clustering
+pseudotime.df[['producers']] <- prodstatus
 
 ggplot(pseudotime.df, aes(x = Lineage1, y = clustering, 
                           colour = clustering)) +
@@ -243,15 +304,15 @@ ggplot(pseudotime.df, aes(x = Lineage1, y = clustering,
   theme_classic() +
   labs(title = 'Cells ordered by Slingshot pseudotime',
        x = "Pseudotime - Lineage 1",
-       y = "Cluster (res 0.4)") #+
+       y = "Cluster (res 0.3)") #+
 #scale_colour_manual(values = my_color)
 
-ggplot(pseudotime.df, aes(x = Lineage2, y = prodstatus, 
+ggplot(pseudotime.df, aes(x = Lineage1, y = prodstatus, 
                          colour = prodstatus)) +
   geom_quasirandom(groupOnX = FALSE) + 
   theme_classic() +
   labs(title = 'Cells ordered by Slingshot pseudotime',
-       x = "Pseudotime - Lineage 2",
+       x = "Pseudotime - Lineage 1",
        y = "Producer status") #+
   #scale_colour_manual(values = my_color)
 

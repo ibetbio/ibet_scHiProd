@@ -9,19 +9,6 @@ library(Seurat)
 samples <- c('t0H', 't12H_inf_neg', 't12H_inf_pos', 't12H_notinf_neg', 
              't12H_notinf_pos', 't18H_inf_neg', 't18H_inf_pos')
 
-#From raw barcode matrices
-object_list <- list()
-
-for (i in 1:length(samples)) {
-  object_list[[i]] <- readRDS(file = paste0("data/raw/obj_cellcalling_raw/", samples[[i]], '.rds'))
-}
-
-#Filtered datasets from raw barcode matrices
-object_pp_list <- list()
-
-for (i in 1:length(samples)) {
-  object_pp_list[[i]] <- readRDS(file = paste0("data/processed/0_ExploreQC/", samples[[i]], '.rds'))
-}
 
 #From filtered barcode matrices
 object_list <- list()
@@ -31,11 +18,6 @@ for (i in 1:length(samples)) {
 }
 
 #SAVE-----------------
-#From raw barcode matrices
-for (i in 1:length(object_list)) {
-  saveRDS(object_list[[i]], file=paste0("data/raw/obj_cellcalling_raw/", samples[[i]], '.rds'))
-}
-
 #From filtered barcode matrices
 for (i in 1:length(object_list)) {
   saveRDS(object_list[[i]], file=paste0("data/raw/obj_cellcalling_filtered/", samples[[i]], '.rds'))
@@ -63,19 +45,6 @@ for (i in 1:length(samples)) {
   gc()
 }
 
-#From raw barcode matrices
-for (i in 1:length(samples)) {
-  matrix.init <- Read10X(data.dir = paste0("data/raw/countmatrices_raw/", 
-                                           samples[[i]]))
-  object.init <- CreateSeuratObject(counts=matrix.init, project=samples[[i]], min.cells=3, 
-                                    min.features = 200)
-  saveRDS(object.init, file=paste0("data/raw/obj_cellcalling_raw/", samples[[i]], '.rds'))
-  if (i==length(samples)) {
-    rm(list = c('matrix.init', 'object.init'))
-  } 
-  gc()
-}
-
 #Load datasets into a list - check directory (raw/filtered)!
 object_list <- list()
 
@@ -96,8 +65,8 @@ for (i in 1:length(object_list)) {
   object_list[[i]][["percent.mt"]] <- PercentageFeatureSet(object_list[[i]], pattern="^MT-")
   object_list[[i]][["percent.ribo"]] <- PercentageFeatureSet(object_list[[i]], pattern="^RP[SL]")
   object_list[[i]][["log10genesperUMI"]] <- log10(object_list[[i]]$nFeature_RNA) / log10(object_list[[i]]$nCount_RNA)
-  saveRDS(object_list[[i]], file=paste0("data/processed_2/", samples[[i]], '.rds'))
-  gc()
+  #saveRDS(object_list[[i]], file=paste0("data/processed_2/", samples[[i]], '.rds'))
+  #gc()
 }
   
 #4. Calculate dataset-level metadata-----------
@@ -153,7 +122,7 @@ for (i in 1:length(object_list)) {
   
   if (i==length(object_list)) {
     write.xlsx(HiProdmetadata, file = "data/metadata/HiProdmetadata_bysample.xlsx",
-               sheetName = 'rawbarcodematrix', append = TRUE)
+               sheetName = 'filteredmatrix_clean', append = TRUE)
     rm(list = c('dist.mtdna', 'dist.ribo', 'dist.UMI', 'dist.genes'))
   }
 }
@@ -171,7 +140,7 @@ ggplot(object_list[[7]]@meta.data, aes(x=nFeature_RNA)) +
   geom_density(color="black", fill="blue", alpha = 1) + theme_classic() +
   geom_vline(xintercept=700) + scale_x_log10()
 
-ggplot(object_list[[currentobject]]@meta.data, aes(x=nCount_RNA)) +
+ggplot(object_list[[5]]@meta.data, aes(x=nCount_RNA)) +
   geom_density(color="black", fill="blue", alpha = 1) + theme_classic() +
   geom_vline(xintercept=1500) + scale_x_log10()
 
@@ -214,7 +183,7 @@ ggplot(object_list[[currentobject]]@meta.data, aes(x=nCount_RNA, y=percent.mt, c
   geom_hline(yintercept = 5)
 
 
-#5. Filter datasets by QC metrics (exploratory)----------
+#5. Filter datasets by QC metrics----------
 
 object_list[c(1:5)] <- lapply(X = object_list[c(1:5)], subset, subset = percent.mt<5 & nCount_RNA>5000 & nFeature_RNA>2000)
 
@@ -224,12 +193,8 @@ object_list[[6]] <- subset(object_list[[6]],
 object_list[[7]] <- subset(object_list[[7]], 
                               subset=percent.mt<5 & nCount_RNA>1300 & nFeature_RNA>700)
 
-for (i in 1:length(object_pp_list)) {
-  saveRDS(object_pp_list[[i]], file=paste0('data/processed/0_ExploreQC/', samples[[i]], '_preprocess.rds'))
-}
 
-
-#6. Obtain full gene lists of filtered datasets
+#6. Obtain full gene lists of filtered datasets --------------
 gene_list_full <- rownames(object_list[[1]]@assays$RNA@counts)
 gene_list_full <- sort(gene_list_full)
 genetable <- data.frame(GENES = gene_list_full)
@@ -247,7 +212,83 @@ for (i in 2:length(object_list)){
 }
 
 
+#7. QC metrics for pre-processed samples (for publication) ------------
+library(scales)
+hiprod_preprocess <- merge(object_list[[1]], 
+                           y = c(object_list[[2]], object_list[[3]], object_list[[4]], object_list[[5]], object_list[[6]], object_list[[7]]), 
+                           add.cell.ids = c("t0", "t12IN", "t12IP", 't12nIN', 't12nIP', 't18IN', 't18IP'), 
+                           project = "HiProd")
 
 
+p1 <- VlnPlot(hiprod_preprocess, 
+              features = c("percent.mt"),
+              group.by = "orig.ident",
+              pt.size = 0.2,
+              alpha = 0.07,
+              cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
+              ncol = 1) +
+  geom_boxplot(width = 0.15, fill = "white") +
+  geom_hline(yintercept = 5, color="red", alpha = 1, linetype = 2, linewidth = 1) +
+  NoLegend() +
+  labs(title = 'Mitochondrial UMI per cell (%)')
+p1
+ggsave('output/QC/all_Vln_percentmito-ptT.pdf')
 
 
+p2 <- VlnPlot(hiprod_preprocess, 
+              features = c("nFeature_RNA"),
+              group.by = "orig.ident",
+              pt.size = 0,
+              alpha = 0.07,
+              cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
+              ncol = 1) +
+  scale_y_continuous(labels = label_number()) +
+  geom_boxplot(width = 0.1, fill = "white") +
+  NoLegend() +
+  labs(title = '#Genes per cell')
+p2
+ggsave('output/QC/all_Vln_Genes-ptF.pdf')
+
+
+p3 <- VlnPlot(hiprod_preprocess, 
+              features = c("nCount_RNA"),
+              group.by = "orig.ident",
+              pt.size = 0,
+              alpha = 0.07,
+              cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
+              ncol = 1) +
+  scale_y_continuous(labels = label_number()) +
+  geom_boxplot(width = 0.1, fill = "white") +
+  NoLegend() +
+  labs(title = '#UMI per cell')
+p3
+ggsave('output/QC/all_Vln_UMI-ptF.pdf')
+
+
+hiprod_subset <- subset(hiprod_preprocess, nCount_RNA<100000)
+p4 <- VlnPlot(hiprod_subset, 
+              features = c("nCount_RNA"),
+              group.by = "orig.ident",
+              pt.size = 0.2,
+              alpha = 0.07,
+              cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
+              ncol = 1) +
+  scale_y_continuous(labels = label_number()) +
+  geom_boxplot(width = 0.1, fill = "white") +
+  NoLegend() +
+  labs(title = '#UMI per cell')
+p4
+ggsave('output/QC/all_Vln_UMIsubset-ptT.pdf')
+
+
+#QC metrics post-filtering --------------
+obj_count <- 7
+
+ggplot(object_list[[obj_count]]@meta.data, aes(x=nCount_RNA, y=nFeature_RNA, color=percent.mt)) + 
+  geom_point() + 
+  scale_colour_gradient(low = "gray90", high = "black") +
+  scale_x_continuous(labels = label_number()) +
+  theme(aspect.ratio=1) +
+  labs(title = paste0(samples[obj_count], ' - post-filter'))
+
+ggsave(paste0('output/QC/', samples[obj_count], '-processed_UMIvsGenesvsMito.pdf'))

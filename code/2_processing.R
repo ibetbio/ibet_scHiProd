@@ -13,19 +13,6 @@ library(UCell)
 samples <- c('t0H', 't12H_inf_neg', 't12H_inf_pos', 't12H_notinf_neg', 
              't12H_notinf_pos', 't18H_inf_neg', 't18H_inf_pos')
 
-#From exploratory QC
-object_pp_list <- list()
-
-for (i in 1:7) {
-  object_pp_list[[i]] <- readRDS(file = paste0("data/processed/0_ExploreQC/", samples[[i]], '_preprocess.rds'))
-}
-
-#Processed (until clustering)
-object_list <- list()
-
-for (i in 1:7) {
-  object_list[[i]] <- readRDS(file = paste0("data/processed/", samples[[i]], '_process.rds'))
-}
 
 #From filtered barcode matrices
 object_list <- list()
@@ -34,33 +21,14 @@ for (i in 1:7) {
   object_list[[i]] <- readRDS(file = paste0("data/processed_2/", samples[[i]], '.rds'))
 }
 
-#With gene signature scores
-# object_list <- list()
-# for (i in 1:7) {
-#   object_list[[i]] <- readRDS(file=paste0('data/processed/1_Clustering/', samples[[i]], '_advscores.rds'))
-# }
-
 
 #SAVE------------
-for (i in 1:length(object_pp_list)) {
-  saveRDS(object_pp_list[[i]], file=paste0('data/processed/0_ExploreQC/', samples[[i]], '_preprocess.rds'))
-}
-
-for (i in 1:length(object_pp_list)) {
-  saveRDS(object_pp_list[[i]], file=paste0('data/processed/', samples[[i]], '_process.rds'))
-}
-
-for (i in 1:length(object_list)) {
-  saveRDS(object_list[[i]], file=paste0('data/processed/1_Clustering/', samples[[i]], '_advscores.rds'))
-}
-
 #From filtered barcode matrices
 for (i in 1:length(object_list)) {
   saveRDS(object_list[[i]], file=paste0("data/processed_2/", samples[[i]], '.rds'))
 }
 
 #1.Normalization + VST + HVG selection + scaling + PCA --------
-
 for (i in 1:length(samples)) {
   object_list[[i]] <- NormalizeData(object_list[[i]], normalization.method = "LogNormalize",
                                        scale.factor = 10000, verbose = TRUE)
@@ -227,3 +195,27 @@ for (i in 1:length(object_list)){
 }
 
 DimPlot(object_list[[obj_count]], reduction = "umap", group.by = 'ident')
+
+
+
+
+#5. Calculating % of UMI from AdV, AAV cassette and host genomes ----------
+advfeatures <- read.xlsx(file = 'data/metadata/AdVgenes_annotation.xlsx',
+                         sheetIndex = 2)
+advfeatures <- advfeatures$feature_name
+
+aavfeatures <- c('AAV2gs01', 'GFP-T2A-BCR')
+
+for (i in 1:length(samples)){
+  genelist <- intersect(advfeatures, rownames(object_list[[i]]))
+  hostfeatures <- setdiff(rownames(object_list[[i]]), c(genelist, aavfeatures))
+  object_list[[i]][["percent.AdV"]] <- PercentageFeatureSet(object_list[[i]], features = genelist)
+  object_list[[i]][["percent.AAV"]] <- PercentageFeatureSet(object_list[[i]], features = aavfeatures)
+  object_list[[i]][["percent.host"]] <- PercentageFeatureSet(object_list[[i]], features = hostfeatures)
+}
+
+VlnPlot(object_list[[7]], features = c("percent.AdV", "percent.AAV", "percent.host"), group.by = 'orig.ident')
+
+
+
+

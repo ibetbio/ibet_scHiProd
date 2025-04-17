@@ -1,8 +1,0 @@
-AAV2gs01
-E3.3
-E3.4
-E3-Fiber
-L3
-E3
-L4
-E3.5

@@ -246,7 +246,7 @@ hiprod_full <- AddModuleScore_UCell(hiprod_full, features = adv5_markers)
 
 
 
-#7. Add metadata regarding AAV status
+#7. Add metadata regarding AAV status -----------
 AAVcells <- WhichCells(hiprod_full, expression = AAV2gs01 > 0.049)
 notAAVcells <- WhichCells(hiprod_full, expression = AAV2gs01 < 0.049)
 
@@ -254,3 +254,58 @@ hiprod_full@meta.data$AAV <- ifelse(colnames(hiprod_full) %in% AAVcells, "Produc
 
 DimPlot(hiprod_full, reduction = "pca", group.by = 'AAV', cols = c('gray93', '#E34A33')) +
   labs(title = 'All samples - AAV producers')
+
+
+#8. %UMI: AdV, AAV, host ---------------
+prodsamples <- c('t12H_inf_neg', 't12H_inf_pos', 't18H_inf_neg', 't18H_inf_pos')
+hiprod_AAV <- subset(hiprod_full, subset=(AAV2gs01>0.049) & (orig.ident %in% prodsamples))
+
+p1 <- VlnPlot(hiprod_AAV, 
+              features = c("percent.AdV"),
+              group.by = "orig.ident",
+              pt.size = 0.3,
+              alpha = 0.2,
+              #cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
+              cols = c('#E6A8B5', '#F4D35E', '#7B3B8B', '#B78B56'),
+              ncol = 1) +
+  geom_boxplot(width=0.15, fill="white") +
+  NoLegend() +
+  labs(title = 'AdV UMI per cell (%)')
+p1
+ggsave('output/QC/allProd_Vln_percentAdV.pdf')
+
+
+p2 <- VlnPlot(hiprod_AAV, 
+              features = c("percent.AAV"),
+              group.by = "orig.ident",
+              pt.size = 0.3,
+              alpha = 0.2,
+              #cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
+              cols = c('#E6A8B5', '#F4D35E', '#7B3B8B', '#B78B56'),
+              ncol = 1) +
+  geom_boxplot(width=0.2, fill="white") +
+  NoLegend() +
+  labs(title = 'AAV cassette UMI per cell (%)')
+p2
+ggsave('output/QC/allProd_Vln_percentAAV.pdf')
+
+
+p3 <- VlnPlot(hiprod_AAV, 
+              features = c("percent.host"),
+              group.by = "orig.ident",
+              pt.size = 0.3,
+              alpha = 0.2,
+              #cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
+              cols = c('#E6A8B5', '#F4D35E', '#7B3B8B', '#B78B56'),
+              ncol = 1) +
+  geom_boxplot(width=0.2, fill="white") +
+  NoLegend() +
+  labs(title = 'AAV cassette UMI per cell (%)')
+p3
+ggsave('output/QC/allProd_Vln_percenthost.pdf')
+
+
+
+
+
+

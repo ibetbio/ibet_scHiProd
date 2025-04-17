@@ -120,6 +120,46 @@ FeaturePlot(object = object_list[[obj_count]],
 ggsave(paste0('output/singlesamples/', samples[obj_count], '_PCA_E1A.png'))
 
 
+#E2B.2 expression on PCA space
+lims_E2B <- c(0, max(FetchData(object_list[[7]], vars = 'E2B.2')))
+
+obj_count <- 7
+FeaturePlot(object = object_list[[obj_count]], 
+            reduction = "pca", 
+            features = 'E2B.2',
+            order = TRUE, 
+            label = F) +
+  theme(aspect.ratio=1) +
+  labs(title = paste0('E2B.2 exp - ', samples[obj_count]),
+       x = 'PC 1',
+       y = 'PC 2') & 
+  scale_color_viridis_c(option = "H", 
+                        direction = 1, 
+                        na.value = "grey50",
+                        limits = lims_E2B)
+ggsave(paste0('output/AdVstage/', samples[obj_count], '_PCA_E2B.png'))
+
+
+#E4.3 expression on PCA space
+lims_E4 <- c(0, max(FetchData(object_list[[7]], vars = 'E4.3')))
+
+obj_count <- 7
+FeaturePlot(object = object_list[[obj_count]], 
+            reduction = "pca", 
+            features = 'E4.3',
+            order = TRUE, 
+            label = F) +
+  theme(aspect.ratio=1) +
+  labs(title = paste0('E4.3 exp - ', samples[obj_count]),
+       x = 'PC 1',
+       y = 'PC 2') & 
+  scale_color_viridis_c(option = "H", 
+                        direction = 1, 
+                        na.value = "grey50",
+                        limits = lims_E4)
+ggsave(paste0('output/AdVstage/', samples[obj_count], '_PCA_E4.png'))
+
+
 #L4 expression on PCA space
 lims_L4 <- c(0, max(FetchData(object_list[[7]], vars = 'L4')))
 
@@ -156,6 +196,45 @@ FeaturePlot(object = object_list[[obj_count]],
                         na.value = "grey50",
                         limits = c(0, 5))
 ggsave(paste0('output/singlesamples/', samples[obj_count], '_PCA_mitogenes.png'))
+
+
+#Early Genes expression on PCA space
+lims_Early <- c(0, max(FetchData(object_list[[6]], vars = 'EarlyGenes_UCell')))
+
+obj_count <- 7
+FeaturePlot(object = object_list[[obj_count]], 
+            reduction = "pca", 
+            features = 'EarlyGenes_UCell',
+            order = TRUE, 
+            label = F) +
+  theme(aspect.ratio=1) +
+  labs(title = paste0('Early genes score - ', samples[obj_count]),
+       x = 'PC 1',
+       y = 'PC 2') & 
+  scale_color_viridis_c(option = "H", 
+                        direction = 1, 
+                        na.value = "grey50",
+                        limits = lims_Early)
+ggsave(paste0('output/AdVstage/', samples[obj_count], '_PCA_earlygenes.png'))
+
+#Late Genes expression on PCA space
+lims_Late <- c(0, max(FetchData(object_list[[7]], vars = 'LateGenes_UCell')))
+
+obj_count <- 7
+FeaturePlot(object = object_list[[obj_count]], 
+            reduction = "pca", 
+            features = 'LateGenes_UCell',
+            order = TRUE, 
+            label = F) +
+  theme(aspect.ratio=1) +
+  labs(title = paste0('Late genes score - ', samples[obj_count]),
+       x = 'PC 1',
+       y = 'PC 2') & 
+  scale_color_viridis_c(option = "H", 
+                        direction = 1, 
+                        na.value = "grey50",
+                        limits = lims_Late)
+ggsave(paste0('output/AdVstage/', samples[obj_count], '_PCA_lategenes.png'))
 
 
 #Prod vs N-Prod in UMAP space
@@ -203,6 +282,7 @@ DimPlot(t0H,
        x = 'UMAP 1',
        y = 'UMAP 2')
 ggsave('output/singlesamples/t0h_UMAP_prod.png')
+
 
 
 #Grouped analysis -----------
@@ -256,6 +336,129 @@ results_wilcox[[3]] <- wilcox.test(expressiondata$t12H_inf_neg, expressiondata$t
 results_wilcox[[4]] <- wilcox.test(expressiondata$t12H_inf_pos, expressiondata$t18H_inf_pos, alternative = "two.sided")
 
 results_wilcox[[4]]
+
+
+#Comparison of AdV gene score across samples (prod vs n-prod)------
+hiprod_prod <- subset(hiprod_full, subset=(AAV2gs01>0.049))
+hiprod_Nprod <- subset(hiprod_full, subset=(AAV2gs01<=0.049))
+lims_early <- max(FetchData(hiprod_prod, vars = 'EarlyGenes_UCell'))
+lims_late <- max(FetchData(hiprod_prod, vars = 'LateGenes_UCell'))
+
+#Prod
+p1 <- VlnPlot(hiprod_prod, 
+              features = c('EarlyGenes_UCell'),
+              group.by = 'orig.ident',
+              y.max = 0.7,
+              pt.size = 0,
+              cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
+              ncol = 1) &
+  geom_boxplot(width=0.1, fill="white") &
+  NoLegend() &
+  labs(title = 'Early Gene score - producer cells')
+p1
+ggsave('output/AdVstage/AdVscores_byAAV/prod_Vln_Earlyscores.pdf')
+
+
+p2 <- VlnPlot(hiprod_prod, 
+              features = c('LateGenes_UCell'),
+              group.by = 'orig.ident',
+              y.max = 1,
+              pt.size = 0,
+              cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
+              ncol = 1) &
+  geom_boxplot(width=0.1, fill="white") &
+  NoLegend() &
+  labs(title = 'Late Gene score - producer cells')
+p2
+ggsave('output/AdVstage/AdVscores_byAAV/prod_Vln_Latescores.pdf')
+
+
+#Non-prod
+p3 <- VlnPlot(hiprod_Nprod, 
+              features = c('EarlyGenes_UCell'),
+              group.by = 'orig.ident',
+              y.max = 0.7,
+              pt.size = 0,
+              cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
+              ncol = 1) &
+  geom_boxplot(width=0.1, fill="white") &
+  NoLegend() &
+  labs(title = 'Early Gene score - non-producer cells')
+p3
+ggsave('output/AdVstage/AdVscores_byAAV/n-prod_Vln_Earlyscores.pdf')
+
+
+p4 <- VlnPlot(hiprod_Nprod, 
+              features = c('LateGenes_UCell'),
+              group.by = 'orig.ident',
+              y.max = 1,
+              pt.size = 0,
+              cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
+              ncol = 1) &
+  geom_boxplot(width=0.1, fill="white")&
+  NoLegend() &
+  labs(title = 'Late Gene score - non-producer cells')
+p4
+ggsave('output/AdVstage/AdVscores_byAAV/n-prod_Vln_Latescores.pdf')
+
+
+##Statistics for plot of Early Genes
+p5 <- VlnPlot(hiprod_full, 
+              features = c('EarlyGenes_UCell'),
+              group.by = 'orig.ident',
+              split.by = 'AAV',
+              pt.size = 0,
+              ncol = 1) +
+  labs(title = 'Early Gene score - producer vs non-producer cells')
+p5
+
+pre_data <- p5[[1]]$data %>%
+  mutate(split = forcats::fct_recode(split,
+                                          "Nonproducer" = "Non-producer"))
+
+expressiondata <- data.frame(cellID = rownames(pre_data),
+                             EarlyGenes_UCell = pre_data$EarlyGenes_UCell,
+                             ident = interaction(pre_data$ident, pre_data$split, sep = '_')) %>%
+  pivot_wider(names_from = ident, values_from = EarlyGenes_UCell)
+
+colnames(expressiondata)
+
+results_wilcox <- list()
+results_wilcox[[1]] <- wilcox.test(expressiondata$t12H_inf_neg_Nonproducer, expressiondata$t12H_inf_neg_Producer, alternative = "two.sided")
+results_wilcox[[2]] <- wilcox.test(expressiondata$t12H_inf_pos_Nonproducer, expressiondata$t12H_inf_pos_Producer, alternative = "two.sided")
+results_wilcox[[3]] <- wilcox.test(expressiondata$t18H_inf_neg_Nonproducer, expressiondata$t18H_inf_neg_Producer, alternative = "two.sided")
+results_wilcox[[4]] <- wilcox.test(expressiondata$t18H_inf_pos_Nonproducer, expressiondata$t18H_inf_pos_Producer, alternative = "two.sided")
+
+results_wilcox
+
+##Statistics for plot of Late Genes
+p6 <- VlnPlot(hiprod_full, 
+              features = c('LateGenes_UCell'),
+              group.by = 'orig.ident',
+              split.by = 'AAV',
+              pt.size = 0,
+              ncol = 1) +
+  labs(title = 'Late Gene score - producer vs non-producer cells')
+p6
+
+pre_data <- p6[[1]]$data %>%
+  mutate(split = forcats::fct_recode(split,
+                                     "Nonproducer" = "Non-producer"))
+
+expressiondata <- data.frame(cellID = rownames(pre_data),
+                             LateGenes_UCell = pre_data$LateGenes_UCell,
+                             ident = interaction(pre_data$ident, pre_data$split, sep = '_')) %>%
+  pivot_wider(names_from = ident, values_from = LateGenes_UCell)
+
+results_wilcox <- list()
+results_wilcox[[1]] <- wilcox.test(expressiondata$t12H_inf_neg_Nonproducer, expressiondata$t12H_inf_neg_Producer, alternative = "two.sided")
+results_wilcox[[2]] <- wilcox.test(expressiondata$t12H_inf_pos_Nonproducer, expressiondata$t12H_inf_pos_Producer, alternative = "two.sided")
+results_wilcox[[3]] <- wilcox.test(expressiondata$t18H_inf_neg_Nonproducer, expressiondata$t18H_inf_neg_Producer, alternative = "two.sided")
+results_wilcox[[4]] <- wilcox.test(expressiondata$t18H_inf_pos_Nonproducer, expressiondata$t18H_inf_pos_Producer, alternative = "two.sided")
+
+results_wilcox
+
+
 
 
 #DEG Prod vs N-Prod: volcano plots-------------
