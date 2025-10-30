@@ -21,12 +21,6 @@ for (i in 1:7) {
   object_list[[i]] <- readRDS(file = paste0("data/processed/", samples[[i]], '_process.rds'))
 }
 
-#With viral gene signature scores
-object_list <- list()
-for (i in 1:7) {
-  object_list[[i]] <- readRDS(file=paste0('data/processed/1_Clustering/', samples[[i]], '_advscores.rds'))
-}
-
 #With viral gene signature scores (from filtered barcode matrices)
 object_list <- list()
 for (i in 1:7) {
@@ -94,3 +88,27 @@ VlnPlot(object_list[[7]], features = c('AAV2gs01'), group.by = 'orig.ident') +
 
 ##2024-10-09
 
+#Visualization ----------
+#Prod vs N-Prod in PCA space
+obj_count <- 7
+DimPlot(object_list[[obj_count]], 
+        reduction = "pca", 
+        group.by = 'AAV',
+        order = TRUE,
+        cols = c('gray80', '#E34A33')) +
+  theme(aspect.ratio=1) +
+  labs(title = paste0('rAAV producers - ', samples[obj_count]),
+       x = 'PC 1',
+       y = 'PC 2')
+ggsave(paste0('output/AAVexpression/', samples[obj_count], '_PCA_prodstatus.png'))
+
+#UMAP per sample
+obj_count <- 7
+DimPlot(object_list[[obj_count]], 
+        reduction = "umap", 
+        group.by = 'RNA_snn_res.0.1') +
+  theme(aspect.ratio=1) +
+  labs(title = paste0('UMAP - ', samples[obj_count]),
+       x = 'UMAP 1',
+       y = 'UMAP 2')
+ggsave(paste0('output/', samples[obj_count], '_UMAPres01.png'))

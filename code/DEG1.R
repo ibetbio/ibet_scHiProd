@@ -220,7 +220,7 @@ VlnPlot(t12H_inf_pos_virusscores,
 length(WhichCells(t12H_inf_pos_virusscores, cells = AAVcells, expression = CEBPA > 0))
 length(WhichCells(t12H_inf_pos_virusscores, cells = notAAVcells, expression = CEBPA > 0))
 
-#2.5. FindMarkers---------
+#2.5. FindMarkers + Volcano plots---------
 library(EnhancedVolcano)
 
 Idents(t12H_inf_pos_virusscores) <- 'AAV'
@@ -247,15 +247,22 @@ EnhancedVolcano(DE_AAV,
                 labSize = 4,
                 pointSize = 1)
 
-DE_AAV_up <- DE_AAV[(DE_AAV$p_val_adj < 0.001) & (DE_AAV$avg_log2FC > 0.585), ]
-DE_AAV_down <- DE_AAV[(DE_AAV$p_val_adj < 0.001) & (DE_AAV$avg_log2FC < -0.585), ]
+saves <- c("output/DEG/t12h_inf_pos/t12h_inf_pos-DEG_producers-vs-non_20241106.xlsx",
+           "output/DEG/t18h_inf_neg/t18h_inf_neg-DEG_producers-vs-non_20241010.xlsx",
+           "output/DEG/t18h_inf_pos/t18h_inf_pos-DEG_producers-vs-non_20241011.xlsx")
+save_count <- 3
 
-write.xlsx(DE_AAV, file = "output/t12h_inf_pos/DEG_producers-vs-non_20241106.xlsx", 
+DE_AAV <- read.xlsx(file = saves[save_count], sheetName = 'DEG_wrs_full')
+row.names(DE_AAV) <- DE_AAV[,1]
+DE_AAV <- DE_AAV[,2:6]
+
+DE_AAV_up <- DE_AAV[(DE_AAV$p_val_adj < 0.05) & (DE_AAV$avg_log2FC > 0.585), ]
+DE_AAV_down <- DE_AAV[(DE_AAV$p_val_adj < 0.05) & (DE_AAV$avg_log2FC < -0.585), ]
+
+write.xlsx(DE_AAV, file = saves[save_count], 
            sheetName = 'DEG_wrs_full', append = FALSE) #wrs = wilcoxon rank sum
-write.xlsx(DE_AAV_up, file = "output/t12h_inf_pos/DEG_producers-vs-non_20241106.xlsx", 
-           sheetName = 'DEG_wrs_up', append = T)
-write.xlsx(DE_AAV_down, file = "output/t12h_inf_pos/DEG_producers-vs-non_20241106.xlsx", 
-           sheetName = 'DEG_wrs_down', append = T)
+write.xlsx(DE_AAV_up, file = saves[save_count], sheetName = 'DEG_wrs_up', append = T)
+write.xlsx(DE_AAV_down, file = saves[save_count], sheetName = 'DEG_wrs_down', append = T)
 
 ##Convert HGNC symbols to ensembl ID
 library(biomaRt)
@@ -269,45 +276,291 @@ symbol_to_ensembl <- getBM(attributes = c('ensembl_gene_id', 'hgnc_symbol'),
 
 #2024-10-10: connectivity issues to ensembl servers
 
-#2.6. FindMarkers w/ pseudobulk + DESeq2--------
-#BiocManager::install("DESeq2")
-library(DESeq2)
+#2.7. Compare gene lists between conditions-----------
+DE_down_12pos <- read.xlsx(file = "output/DEG/t12h_inf_pos/t12h_inf_pos-DEG_producers-vs-non_20241106.xlsx", 
+                           sheetName = 'DEG_wrs_down')
+DE_down_18pos <- read.xlsx(file = "output/DEG/t18h_inf_pos/t18h_inf_pos-DEG_producers-vs-non_20241011.xlsx", 
+                           sheetName = 'DEG_wrs_down')
+DE_down_18neg <- read.xlsx(file = "output/DEG/t18h_inf_neg/t18h_inf_neg-DEG_producers-vs-non_20241010.xlsx", 
+                           sheetName = 'DEG_wrs_down')
 
-Idents(t18H_inf_neg_virusscores) <- 'AAV'
-
-t18H_inf_neg_pseudo <- AggregateExpression(t18H_inf_neg_virusscores, 
-                                           return.seurat = TRUE,
-                                           group.by = "AAV", 
-                                           normalization.method = "LogNormalize",
-                                           scale.factor = 10000,
-                                           margin = 1,
-                                           verbose = TRUE)
-
-DE_AAV <-  FindMarkers(t18H_inf_neg_pseudo, 
-                       ident.1 = "Producer",
-                       ident.2 = 'Non-producer',
-                       test.use = "DESeq2",
-                       slot = 'counts',
-                       only.pos = F,
-                       verbose = T)
-
-#2024-10-11: pseudobulk approaches require at least 3 replicates
-
-#2.7. Compare gene lists between conditions
-DE_down_pos <- read.xlsx(file = "output/t18h_inf_pos/DEG_producers-vs-non_20241011.xlsx", 
-          sheetName = 'DEG_wrs_down')
-DE_down_neg <- read.xlsx(file = "output/t18h_inf_neg/DEG_producers-vs-non_20241010.xlsx", 
-                         sheetName = 'DEG_wrs_down')
-
-DE_up_pos <- read.xlsx(file = "output/t18h_inf_pos/DEG_producers-vs-non_20241011.xlsx", 
+DE_up_12pos <- read.xlsx(file = "output/DEG/t12h_inf_pos/t12h_inf_pos-DEG_producers-vs-non_20241106.xlsx", 
                          sheetName = 'DEG_wrs_up')
-DE_up_neg <- read.xlsx(file = "output/t18h_inf_neg/DEG_producers-vs-non_20241010.xlsx", 
+DE_up_18pos <- read.xlsx(file = "output/DEG/t18h_inf_pos/t18h_inf_pos-DEG_producers-vs-non_20241011.xlsx", 
+                         sheetName = 'DEG_wrs_up')
+DE_up_18neg <- read.xlsx(file = "output/DEG/t18h_inf_neg/t18h_inf_neg-DEG_producers-vs-non_20241010.xlsx", 
                          sheetName = 'DEG_wrs_up')
 
-DE_down_common <- intersect(DE_down_pos$NA., DE_down_neg$NA.)
-DE_down_common
+common_down_12posvs18pos <- intersect(DE_down_12pos[,1], DE_down_18pos[,1])
+common_down_18negvs18pos <- intersect(DE_down_18neg[,1], DE_down_18pos[,1])
+common_down_12posvs18neg <- intersect(DE_down_12pos[,1], DE_down_18neg[,1])
+common_down_12posvs18negvs18pos <- intersect(common_down_18negvs18pos, DE_down_12pos[,1])
+common_down_12posvs18neg
+common_down_12posvs18negvs18pos
 
-DE_up_common <- intersect(DE_up_pos$NA., DE_up_neg$NA.)
-DE_up_common
+common_up_12posvs18pos <- intersect(DE_up_12pos[,1], DE_up_18pos[,1])
+common_up_18negvs18pos <- intersect(DE_up_18neg[,1], DE_up_18pos[,1])
+common_up_12posvs18neg <- intersect(DE_up_12pos[,1], DE_up_18neg[,1])
+common_up_12posvs18negvs18pos <- intersect(common_up_18negvs18pos, DE_up_12pos[,1])
 
+common_up_18negvs18pos
+common_up_12posvs18pos
+common_up_12posvs18neg
+common_up_12posvs18negvs18pos
+
+setdiff(setdiff(DE_up_18pos[,1], common_up_12posvs18pos), common_up_18negvs18pos)
+setdiff(DE_down_12pos[,1], common_down_12posvs18neg)
+
+#2.8. Gene set functional annotation ------------
+library(clusterProfiler)
+library(org.Hs.eg.db)
+library(enrichplot)
+
+
+##1. Setup gene list---------
+saves <- c("output/DEG/t12h_inf_pos/t12h_inf_pos-DEG_producers-vs-non_20241106.xlsx",
+           "output/DEG/t18h_inf_neg/t18h_inf_neg-DEG_producers-vs-non_20241010.xlsx",
+           "output/DEG/t18h_inf_pos/t18h_inf_pos-DEG_producers-vs-non_20241011.xlsx")
+samples <- c('t12h_inf_pos', 't18h_inf_neg', 't18h_inf_pos')
+sample_count <- 3
+
+DEG_results <- read.xlsx(file = saves[sample_count], sheetName = 'DEG_wrs_full')
+colnames(DEG_results)[1] <- 'gene'
+
+#1.1. Gene names (for over-representation analysis)
+gene_names_up <- DEG_results$gene[(DEG_results$avg_log2FC > 0.58) & (DEG_results$p_val_adj < 0.05)]
+gene_names_down <- DEG_results$gene[(DEG_results$avg_log2FC < -0.58) & (DEG_results$p_val_adj < 0.05)]
+
+gene_names_up
+
+#1.2. Gene expression data (for GSEA)
+DEG_results_filt <- DEG_results[DEG_results$p_val_adj < 0.05, ]
+
+gene_list <- DEG_results_filt$avg_log2FC
+names(gene_list) <- DEG_results_filt$gene
+gene_list <- sort(gene_list, decreasing = T)
+
+head(gene_list, 5)
+gene_names_up
+
+##2. GO over-representation analysis--------------
+#keytypes(org.Hs.eg.db) #view keytypes accepted
+
+GOenrichment <- enrichGO(gene = DE_up_18pos[,1],
+                         OrgDb = org.Hs.eg.db,
+                         keyType = "SYMBOL",
+                         ont = "BP", #MF, BP, CC 
+                         pvalueCutoff = 0.05,
+                         pAdjustMethod = "BH",
+                         qvalueCutoff = 0.05,
+                         minGSSize = 5,
+                         maxGSSize = 500,
+                         readable = T,
+                         pool = FALSE)
+
+##Reduce redundancy of enriched GO terms
+GOenrichment <- pairwise_termsim(GOenrichment)
+GOenrichment_simp <- simplify(GOenrichment,
+                              cutoff = 0.7,
+                              by = "p.adjust",
+                              select_fun = min,
+                              measure = "Wang")
+GOenrichment
+GOenrichment_simp
+head(GOenrichment, 3)
+
+barplot(GOenrichment_simp, 
+        x = 'Count',
+        color = "qvalue",
+        showCategory=40,
+        order = F,
+        label_format=60) +
+  labs(x = "Number of genes",
+       fill = 'q-value',
+       title = paste0(samples[sample_count], ' - enriched in NON-PRODUCERS (GO - CC)')) +
+  theme(axis.text.y = element_text(size = 9),
+        axis.text.x = element_text(size = 10),
+        axis.title.x = element_text(size = 10),
+        legend.text = element_text(size = 10),
+        legend.title = element_text(size = 10)) +
+  viridis::scale_fill_viridis()
+
+ggsave(paste0('output/DEG/GeneOntology/', samples[sample_count], '_MF_enrichNPROD.pdf'), 
+       width = 8.08,
+       height = 5.2,
+       units = "in",
+       dpi = 300)
+
+write.xlsx(GOenrichment_simp@result, 
+           file = "output/DEG/GeneOntology/t18h_inf_pos_20251016.xlsx",
+           sheetName = 'NonProd_MF',
+           append = FALSE)
+
+write.xlsx(GOenrichment_simp@result, 
+           file = "output/DEG/GeneOntology/t18h_inf_pos_20251016.xlsx",
+           sheetName = 'Prod_BP',
+           append = TRUE)
+
+##3. GSEA - Gene Ontology database ---------
+GOgsea <- gseGO(geneList = gene_list,
+                OrgDb = org.Hs.eg.db,
+                keyType = "SYMBOL",
+                ont = "CC", #MF, BP, CC 
+                minGSSize = 5,
+                maxGSSize = 500,
+                pvalueCutoff = 0.05,
+                pAdjustMethod = "BH",
+                verbose = TRUE,
+                seed = FALSE,
+                by = "fgsea")
+GOgsea
+
+##Barplot
+df <- fortify(GOgsea, showCategory=25) %>%
+  dplyr::arrange(NES)
+
+ggplot(df, aes(x = Count, y = forcats::fct_inorder(Description), fill = NES)) +
+  geom_col() + 
+  scale_y_discrete()+
+  scale_fill_gradient2(low = "blue", mid = "white",  high = "red",  midpoint = 0) +
+  #viridis::scale_fill_viridis() +
+  labs(x = "Number of Genes",
+       y = '',
+       title = paste0(samples[sample_count], ' - GO GSEA Prod vs N-Prod (BP)'))
+
+ggsave(paste0('output/DEG/GeneOntology/', samples[sample_count], '_BP_gsea-bar.pdf'), 
+       # width = 5.77,
+       # height = 5.2,
+       # units = "in",
+       dpi = 300)
+
+
+
+write.xlsx(GOgsea@result, 
+           file = "output/DEG/GeneOntology/t18h_inf_pos_20251016.xlsx",
+           sheetName = 'GSEA_CC',
+           append = TRUE)
+
+
+
+##4. MSigDB over-representation analysis ------------
+renv::install('msigdbr')
+library(msigdbr)
+
+msigdbr_collections()
+
+#6.1. Obtain gene sets
+hallmark_sets <- msigdbr(species = "Homo sapiens", collection = "H") %>%
+  dplyr::select(gs_name, gene_symbol)
+
+canonpath_sets <- msigdbr(species = "Homo sapiens", collection = "C2", subcollection = "CP") %>%
+  dplyr::select(gs_name, gene_symbol)
+
+regulatory_sets <- msigdbr(species = "Homo sapiens", collection = "C3") %>%
+  dplyr::select(gs_name, gene_symbol)
+
+
+##Analysis & visualization
+HALLMARKenrichment <- enricher(gene_names_down,
+                               pvalueCutoff = 0.05,
+                               pAdjustMethod = "BH",
+                               minGSSize = 5,
+                               maxGSSize = 500,
+                               qvalueCutoff = 0.05,
+                               TERM2GENE = hallmark_sets)
+HALLMARKenrichment
+
+CANONPATHenrichment <- enricher(gene_names_down,
+                               pvalueCutoff = 0.05,
+                               pAdjustMethod = "BH",
+                               minGSSize = 5,
+                               maxGSSize = 500,
+                               qvalueCutoff = 0.05,
+                               TERM2GENE = canonpath_sets)
+CANONPATHenrichment
+
+REGULATORYenrichment <- enricher(gene_names_up,
+                                pvalueCutoff = 0.05,
+                                pAdjustMethod = "BH",
+                                minGSSize = 5,
+                                maxGSSize = 500,
+                                qvalueCutoff = 0.05,
+                                TERM2GENE = regulatory_sets)
+REGULATORYenrichment
+
+
+barplot(REGULATORYenrichment, 
+        x = 'Count',
+        color = "qvalue",
+        showCategory=35,
+        order = F,
+        label_format=500) +
+  labs(x = "Number of genes",
+       fill = 'q-value',
+       title = paste0(samples[sample_count], ' - enriched in NON-PRODUCERS (C3)')) +
+  theme(axis.text.y = element_text(size = 8),
+        axis.text.x = element_text(size = 10),
+        axis.title.x = element_text(size = 10),
+        legend.text = element_text(size = 10),
+        legend.title = element_text(size = 10)) +
+  viridis::scale_fill_viridis()
+
+ggsave(paste0('output/DEG/MSigDB/', samples[sample_count], '_C3_enrichNPROD.pdf'), 
+       width = 8.08,
+       height = 5.2,
+       units = "in",
+       dpi = 300)
+
+
+##5. GSEA - MSigDB database--------------
+HALLMARKgsea <- GSEA(gene_list,
+                     minGSSize = 2,
+                     maxGSSize = 500,
+                     pvalueCutoff = 0.05,
+                     pAdjustMethod = "BH",
+                     TERM2GENE = hallmark_sets,
+                     verbose = TRUE,
+                     seed = FALSE,
+                     by = "fgsea")
+HALLMARKgsea
+
+CANONPATHgsea <- GSEA(gene_list,
+                     minGSSize = 2,
+                     maxGSSize = 500,
+                     pvalueCutoff = 0.05,
+                     pAdjustMethod = "BH",
+                     TERM2GENE = canonpath_sets,
+                     verbose = TRUE,
+                     seed = FALSE,
+                     by = "fgsea")
+CANONPATHgsea
+
+REGULATORYgsea <- GSEA(gene_list,
+                     minGSSize = 2,
+                     maxGSSize = 500,
+                     pvalueCutoff = 0.05,
+                     pAdjustMethod = "BH",
+                     TERM2GENE = regulatory_sets,
+                     verbose = TRUE,
+                     seed = FALSE,
+                     by = "fgsea")
+REGULATORYgsea
+
+##Barplot
+df <- fortify(HALLMARKgsea, showCategory=15) %>%
+  dplyr::arrange(NES)
+
+ggplot(df, aes(x = Count, y = forcats::fct_inorder(Description), fill = NES)) +
+  geom_col() + 
+  scale_y_discrete()+
+  scale_fill_gradient2(low = "blue", mid = "white",  high = "red",  midpoint = 0) +
+  labs(x = "Number of Genes",
+       y = '',
+       title = paste0(samples[sample_count], ' - Hallmark GSEA Resp vs N-Resp'))
+
+ggsave(paste0('output/DEG/MSigDB/', samples[sample_count], '_H_gsea.pdf'), 
+       width = 5.77,
+       height = 5.2,
+       units = "in",
+       dpi = 300)
 

@@ -52,7 +52,33 @@ for (i in 1:length(object_list)) {
 
 countclustercells[[2]]
 
-#2. AAV expression by cell cycle phase
+##1.1. Chi-sq test of independence -------------
+library(stats)
+
+comparisons <- c('t12H_inf_pos', 't18H_inf_neg', 't18H_inf_pos',
+                 '0vs12h', '12NInf_DMSOvsnot', '12Inf_DMSOvsnot',
+                 '18Inf_DMSOvsnot', 'Inf_12vs18', 'InfDMSO_12vs18',
+                 '12_InfvsNInf', '12DMSO_InfvsNInf')
+
+mat_test <- read.xlsx(file = 'output/CellCounts_AAV-vs-CellCycle_20241202.xlsx',
+                           sheetName = comparisons[11])
+mat_test <- mat_test[ , 1:4] %>% na.omit()
+
+rownames(mat_test) <- mat_test[,1]
+mat_test <- mat_test[,2:4]
+
+chisq_res <- chisq.test(mat_test)
+chisq_res
+chisq_res$p.value
+
+
+
+
+
+
+
+
+#2. AAV expression by cell cycle phase --------------
 object_list_AAV <- lapply(object_list, subset, subset = (AAV2gs01>0.049))
 
 p_12hpos <- VlnPlot(object_list_AAV[[1]], 
@@ -131,3 +157,52 @@ results_wilcox[[3]] <- wilcox.test(expressiondata$S, expressiondata$G2M, alterna
 
 results_wilcox[[3]]
 
+
+
+#UMAPS ----------
+t18H_inf_pos <- readRDS("data/processed_2/t18H_inf_pos.rds")
+
+AAVcells <- WhichCells(t18H_inf_pos, expression = AAV2gs01 > 0.049)
+notAAVcells <- WhichCells(t18H_inf_pos, expression = AAV2gs01 < 0.049)
+t18H_inf_pos@meta.data$AAV <- ifelse(colnames(t18H_inf_pos) %in% AAVcells, "Producer", "Non-producer")
+
+
+FeaturePlot(object = t18H_inf_pos, 
+            reduction = "umap", 
+            features = 'AAV2gs01',
+            split.by = 'AAV',
+            order = TRUE, 
+            label = F) +
+  theme(aspect.ratio=1) +
+  labs(title = 'AAV exp - 18hpi DMSO-pos',
+       x = 'UMAP 1',
+       y = 'UMAP 2') +
+  scale_colour_gradientn(colours = brewer.pal(n = 7, name = "Reds"), na.value = "grey50")
+ggsave(paste0('output/CellCycle/18hpos_UMAP_AAV.png'))
+
+FeaturePlot(object = t18H_inf_pos, 
+            reduction = "umap", 
+            features = 'AAV2gs01',
+            cells = AAVcells,
+            order = TRUE, 
+            label = F) +
+  theme(aspect.ratio=1) +
+  labs(title = 'AAV exp - 18hpi pos - Prod',
+       x = 'UMAP 1',
+       y = 'UMAP 2') +
+  scale_colour_gradientn(colours = brewer.pal(n = 7, name = "Reds"), na.value = "grey50")
+ggsave('output/CellCycle/18hpos_UMAP_AAV-scale.png')
+
+
+
+DimPlot(t18H_inf_pos, 
+        reduction = "umap", 
+        group.by = "Phase",
+        split.by = 'AAV',
+        cols = c('#55A0FB', '#05BE78', 'maroon'),
+        pt.size = 1) &
+  theme(aspect.ratio = 1) &
+  labs(title = 'Cell cycle - 18hpi pos',
+       x = 'UMAP 1',
+       y = 'UMAP 2')
+ggsave('output/CellCycle/18hpos_UMAP_cellcycle.png')

@@ -224,7 +224,7 @@ p1 <- VlnPlot(hiprod_preprocess,
               features = c("percent.mt"),
               group.by = "orig.ident",
               pt.size = 0.2,
-              alpha = 0.07,
+              alpha = 0.05,
               cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
               ncol = 1) +
   geom_boxplot(width = 0.15, fill = "white") +
@@ -232,14 +232,14 @@ p1 <- VlnPlot(hiprod_preprocess,
   NoLegend() +
   labs(title = 'Mitochondrial UMI per cell (%)')
 p1
-ggsave('output/QC/all_Vln_percentmito-ptT.pdf')
+ggsave('output/QC/all_Vln_percentmito-ptT.png')
 
 
 p2 <- VlnPlot(hiprod_preprocess, 
               features = c("nFeature_RNA"),
               group.by = "orig.ident",
-              pt.size = 0,
-              alpha = 0.07,
+              pt.size = 0.2,
+              alpha = 0.04,
               cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
               ncol = 1) +
   scale_y_continuous(labels = label_number()) +
@@ -247,14 +247,14 @@ p2 <- VlnPlot(hiprod_preprocess,
   NoLegend() +
   labs(title = '#Genes per cell')
 p2
-ggsave('output/QC/all_Vln_Genes-ptF.pdf')
+ggsave('output/QC/all_Vln_Genes-ptT.png')
 
 
 p3 <- VlnPlot(hiprod_preprocess, 
               features = c("nCount_RNA"),
               group.by = "orig.ident",
-              pt.size = 0,
-              alpha = 0.07,
+              pt.size = 0.2,
+              alpha = 0.04,
               cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
               ncol = 1) +
   scale_y_continuous(labels = label_number()) +
@@ -262,7 +262,10 @@ p3 <- VlnPlot(hiprod_preprocess,
   NoLegend() +
   labs(title = '#UMI per cell')
 p3
-ggsave('output/QC/all_Vln_UMI-ptF.pdf')
+ggsave('output/QC/all_Vln_UMI-ptT.png',
+       width = 5.58,
+       height = 5.78,
+       units = "in")
 
 
 hiprod_subset <- subset(hiprod_preprocess, nCount_RNA<100000)
@@ -270,15 +273,18 @@ p4 <- VlnPlot(hiprod_subset,
               features = c("nCount_RNA"),
               group.by = "orig.ident",
               pt.size = 0.2,
-              alpha = 0.07,
+              alpha = 0.04,
               cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
               ncol = 1) +
   scale_y_continuous(labels = label_number()) +
   geom_boxplot(width = 0.1, fill = "white") +
   NoLegend() +
-  labs(title = '#UMI per cell')
+  labs(title = '#UMI per cell (<100k)')
 p4
-ggsave('output/QC/all_Vln_UMIsubset-ptT.pdf')
+ggsave('output/QC/all_Vln_UMIsubset-ptT.png',
+       width = 5.58,
+       height = 5.78,
+       units = "in")
 
 
 #QC metrics post-filtering --------------

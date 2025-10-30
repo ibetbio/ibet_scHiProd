@@ -201,21 +201,27 @@ DimPlot(object_list[[obj_count]], reduction = "umap", group.by = 'ident')
 
 #5. Calculating % of UMI from AdV, AAV cassette and host genomes ----------
 advfeatures <- read.xlsx(file = 'data/metadata/AdVgenes_annotation.xlsx',
-                         sheetIndex = 2)
+                         sheetIndex = 3)
 advfeatures <- advfeatures$feature_name
-
 aavfeatures <- c('AAV2gs01', 'GFP-T2A-BCR')
 
+#In individual datasets
 for (i in 1:length(samples)){
-  genelist <- intersect(advfeatures, rownames(object_list[[i]]))
-  hostfeatures <- setdiff(rownames(object_list[[i]]), c(genelist, aavfeatures))
-  object_list[[i]][["percent.AdV"]] <- PercentageFeatureSet(object_list[[i]], features = genelist)
+  adv_genes <- intersect(advfeatures, rownames(object_list[[i]]))
+  hostfeatures <- setdiff(rownames(object_list[[i]]), c(adv_genes, aavfeatures))
+  object_list[[i]][["percent.AdV"]] <- PercentageFeatureSet(object_list[[i]], features = adv_genes)
   object_list[[i]][["percent.AAV"]] <- PercentageFeatureSet(object_list[[i]], features = aavfeatures)
   object_list[[i]][["percent.host"]] <- PercentageFeatureSet(object_list[[i]], features = hostfeatures)
 }
 
-VlnPlot(object_list[[7]], features = c("percent.AdV", "percent.AAV", "percent.host"), group.by = 'orig.ident')
+VlnPlot(object_list[[3]], features = c("percent.AdV", "percent.AAV", "percent.host"), group.by = 'orig.ident')
 
+#In grouped dataset
+adv_genes <- intersect(advfeatures, rownames(hiprod_full))
+hostfeatures <- setdiff(rownames(hiprod_full), c(adv_genes, aavfeatures))
+hiprod_full[["percent.AdV"]] <- PercentageFeatureSet(hiprod_full, features = adv_genes)
+hiprod_full[["percent.AAV"]] <- PercentageFeatureSet(hiprod_full, features = aavfeatures)
+hiprod_full[["percent.host"]] <- PercentageFeatureSet(hiprod_full, features = hostfeatures)
 
 
 
