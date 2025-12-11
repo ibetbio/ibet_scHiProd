@@ -1,4 +1,8 @@
-#Determining the population size necessary to retrieve a given cell subset
+#Title: Sample size calculator
+#Author: Sofia Batalha, 2024
+
+#Description: Determining the population size necessary to retrieve a given cell subset
+
 ##Negative Binomial: n trials, r successes, k failures, p cell type abundance
 library(tidyverse)
 n <- c(7000, 8000, 9000, 10000, 11000, 12000)

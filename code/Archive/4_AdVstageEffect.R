@@ -1,3 +1,12 @@
+#Title: Viral gene correlations
+#Stage: 
+#Author: Sofia Batalha, 2024
+
+#Description: calculation and visualization of gene expression correlations involving
+#viram gene products.
+
+
+### REQUIRED LIBRARIES ###
 library(BiocManager)
 library(tidyverse)
 library(xlsx)
@@ -7,28 +16,23 @@ library(RColorBrewer)
 library(viridis)
 library(Seurat)
 library(ggpubr)
+library(reshape2)
 
-#LOAD------------
+
+
+#0. SAMPLES & DIRECTORIES-----
 samples <- c('t12H_inf_pos', 't18H_inf_neg', 't18H_inf_pos')
 
-#With viral gene signature scores (from filtered barcode matrices)
-object_list <- list()
-for (i in 1:length(samples)) {
-  object_list[[i]] <- readRDS(file = paste0('data/processed_2/1_Clustering/', samples[[i]], '_virusscores.rds'))
-}
+dir_processed <- "data/processed_2/"
 
-#Single samples
-t12H_inf_pos_virusscores <- readRDS("data/processed_2/1_Clustering/t12H_inf_pos_virusscores.rds")
-t18H_inf_neg_virusscores <- readRDS("data/processed_2/1_Clustering/t18H_inf_neg_virusscores.rds")
-t18H_inf_pos_virusscores <- readRDS("data/processed_2/1_Clustering/t18H_inf_pos_virusscores.rds")
 
-#All samples
-hiprod_full <- readRDS("~/R/scHiProd/data/processed_2/hiprod_full.rds")
 
-#SAVE------------
-saveRDS(t12H_inf_pos_virusscores, file = 'data/processed_2/1_Clustering/t12H_inf_pos_virusscores.rds')
-saveRDS(t18H_inf_neg_virusscores, file = 'data/processed_2/1_Clustering/t18H_inf_neg_virusscores.rds')
-saveRDS(t18H_inf_pos_virusscores, file = 'data/processed_2/1_Clustering/t18H_inf_pos_virusscores.rds')
+
+
+
+
+
+
 
 #FUNCTIONS -----------
 #VlnPlots for 2 groups with statistics
@@ -69,33 +73,40 @@ plot_ttest_group <- function(object, gene_list, ident_test){
   purrr::map(gene_list, plot_ttest) %>% cowplot::plot_grid(plotlist = ., ncol = length(gene_list))
 }
 
-#For correlation matrices
-library(reshape2)
+
+#Trimming correlation matrices to upper triangle
 get_upper_tri <- function(exp_matrix){
   exp_matrix[lower.tri(exp_matrix)] <- NA
   return(exp_matrix)
 }
 
-#1. Effect of AdV infection stage-------------
+
+
+
+
+
+
+
+
+
+
+#1. Load datasets into a list-------------
+object_list <- list()
+
+for (i in 1:length(samples)) {
+  object_list[[i]] <- readRDS(file = paste0(dir_processed, samples[[i]], '.rds'))
+}
+
 for (i in 1:length(object_list)){
   Idents(object_list[[i]]) <- 'AAV'
 }
 
-AAVcells <- list()
-for (i in 1:length(object_list)){
-  AAVcells[[i]] <- WhichCells(object_list[[i]], expression = AAV2gs01 > 0.049)
-}
 
-notAAVcells <- list()
-for (i in 1:length(object_list)){
-  notAAVcells[[i]] <- WhichCells(object_list[[i]], expression = AAV2gs01 < 0.049)
-}
-
-#1.1. Correlation with AdV gene scores (Pearson)-----------
+#1. Correlation of rAAV with AdV gene scores (Pearson)-----------
 FeatureScatter(object_list[[3]], 'AAV2gs01', 'EarlyGenes_UCell', cols = c('gray20', '#E34A33'), group.by = 'AAV')
 FeatureScatter(object_list[[3]], 'AAV2gs01', 'LateGenes_UCell', cols = c('gray20', '#E34A33'), group.by = 'AAV')
 
-#Correlation with AdV gene scores - only producer cells
+##Only producer cells
 obj_count <- 3
 FeatureScatter(object_list[[obj_count]], 
                'AAV2gs01', 
@@ -118,7 +129,7 @@ ggsave(paste0('output/AdVstage/ScatterPlots/', samples[obj_count], '-prod_corLat
 
 
 
-#1.2. Correlation with all AdV genes ---------
+#2. Correlation of all viral genes with one another ---------
 genelist <- c('AAV2gs01', 'E1A', 'E1A.5', 'E1B.2', 'E3', 'E3.3', 'E3.4', 'E3.5', 
               'E2B', 'E2B.1', 'E2B.2', 'DBP-Late', 'E4', 'E4.3', 'E4.4', 'E4.5', 
               'E4.6', 'E4.7', 'E4-DBP',
@@ -127,6 +138,7 @@ genelist <- c('AAV2gs01', 'E1A', 'E1A.5', 'E1B.2', 'E3', 'E3.3', 'E3.4', 'E3.5',
 
 test_data <- list()
 cor_matrix <- list()
+
 
 ##Calculate correlation matrix of all by all viral genes - Pearson ----------
 for (i in 1:length(object_list)){
@@ -147,13 +159,6 @@ write.xlsx(cor_matrix[[3]],
            sheetName = samples[[3]], append = TRUE)
 
 
-for (i in 1:3){ #Do not use until we find out why it's re-ordering some of the variables
-  cor_matrix[[i]] <- read.xlsx(file = 'output/AdVstage/CorrelationExp_AAV-vs-AdVgenes_20241202.xlsx',
-                               sheetName = samples[[i]])
-  rownames(cor_matrix[[i]]) <- cor_matrix[[i]][,1]
-  cor_matrix[[i]] <- cor_matrix[[i]][,2:29]
-}
-
 
 ##Calculate correlation matrix of all by all viral genes - Spearman --------------
 for (i in 1:length(object_list)){
@@ -173,12 +178,6 @@ write.xlsx(cor_matrix[[3]],
            file = 'output/AdVstage/CorrelationExp_AAV-vs-AdVgenes_spearman_20250421.xlsx', 
            sheetName = samples[[3]], append = TRUE)
 
-for (i in 1:3){ #Do not use until we find out why it's re-ordering some of the variables
-  cor_matrix[[i]] <- read.xlsx(file = 'output/AdVstage/CorrelationExp_AAV-vs-AdVgenes_spearman_20250421.xlsx',
-                               sheetName = samples[[i]])
-  rownames(cor_matrix[[i]]) <- cor_matrix[[i]][,1]
-  cor_matrix[[i]] <- cor_matrix[[i]][,2:29]
-}
 
 
 ##Plot in heatmap -------------
@@ -195,8 +194,8 @@ ggplot(data = melted_matrix[[obj_count]], aes(Var2, Var1, fill = value))+
   geom_tile(color = "white")+
   scale_fill_gradient2(low = "blue", high = "red", mid = "white", 
                        midpoint = 0, limit = c(-1,1), space = "Lab", 
-                       name="Spearman\nCorrelation"
-                       #name="Pearson\nCorrelation"
+                       #name="Spearman\nCorrelation"
+                       name="Pearson\nCorrelation"
                        ) +
   theme_minimal()+ 
   theme(axis.text.x = element_text(angle = 45, vjust = 1, 
@@ -212,21 +211,7 @@ ggsave('output/AdVstage/12hpos_heatmap_corviralgenes-spearman.pdf')
 ggsave('output/AdVstage/18hneg_heatmap_corviralgenes-spearman.pdf')
 ggsave('output/AdVstage/18hpos_heatmap_corviralgenes-spearman.pdf')
 
-##Alternative color palette
-ggplot(data = melted_matrix, aes(Var2, Var1, fill = value))+
-  geom_tile(color = "white")+
-  scale_fill_distiller(name = "Pearson\nCorrelation",
-                       type = "seq",
-                       palette = 'Spectral',
-                       direction = -1,
-                       space = "Lab",
-                       na.value = "grey50",
-                       guide = "colourbar",
-                       aesthetics = "fill") +
-  theme_minimal()+ 
-  theme(axis.text.x = element_text(angle = 45, vjust = 1, 
-                                   size = 10, hjust = 1))+
-  coord_fixed()
+
 
 ##Plot only correlations with AAV gene ---------
 trimmed_matrix <- list()
@@ -263,7 +248,8 @@ ggsave('output/AdVstage/12hpos_heatmap_corAAV-AdVgenes_spearman.pdf')
 ggsave('output/AdVstage/18hneg_heatmap_corAAV-AdVgenes_spearman.pdf')
 ggsave('output/AdVstage/18hpos_heatmap_corAAV-AdVgenes_spearman.pdf')
 
-#1.2.2. Correlation with all AdV genes - only AAV producer cells ------------
+
+#2.2. Correlation of all viral genes with one another - only PRODUCER cells ------------
 genelist <- c('AAV2gs01', 'E1A', 'E1A.5', 'E1B.2', 'E3', 'E3.3', 'E3.4', 'E3.5', 
               'E2B', 'E2B.1', 'E2B.2', 'DBP-Late', 'E4', 'E4.3', 'E4.4', 'E4.5', 
               'E4.6', 'E4.7', 'E4-DBP',
@@ -272,6 +258,12 @@ genelist <- c('AAV2gs01', 'E1A', 'E1A.5', 'E1B.2', 'E3', 'E3.3', 'E3.4', 'E3.5',
 
 test_data_prod <- list()
 cor_matrix_prod <- list()
+
+AAVcells <- list()
+for (i in 1:length(object_list)){
+  AAVcells[[i]] <- WhichCells(object_list[[i]], expression = AAV2gs01 > 0.049)
+}
+
 
 ##Calculate correlation matrix of all by all viral genes - Pearson ----------
 for (i in 1:length(object_list)){
@@ -342,6 +334,7 @@ ggsave('output/AdVstage/12hpos-prod_heatmap_corviralgenes-spearman.pdf')
 ggsave('output/AdVstage/18hneg-prod_heatmap_corviralgenes-spearman.pdf')
 ggsave('output/AdVstage/18hpos-prod_heatmap_corviralgenes-spearman.pdf')
 
+
 ##Plot only correlations with AAV gene ---------------
 trimmed_matrix_prod <- list()
 AAV_cor_prod <- list()
@@ -377,7 +370,8 @@ ggsave('output/AdVstage/12hpos-prod_heatmap_corAAV-AdVgenes_spearman.pdf')
 ggsave('output/AdVstage/18hneg-prod_heatmap_corAAV-AdVgenes_spearman.pdf')
 ggsave('output/AdVstage/18hpos-prod_heatmap_corAAV-AdVgenes_spearman.pdf')
 
-#1.2.3. Correlation with all AdV genes - only non-producer cells ------------
+
+#2.3. Correlation of all viral genes with one another - only NON-PRODUCER cells ------------
 genelist <- c('AAV2gs01', 'E1A', 'E1A.5', 'E1B.2', 'E3', 'E3.3', 'E3.4', 'E3.5', 
               'E2B', 'E2B.1', 'E2B.2', 'DBP-Late', 'E4', 'E4.3', 'E4.4', 'E4.5', 
               'E4.6', 'E4.7', 'E4-DBP',
@@ -386,6 +380,12 @@ genelist <- c('AAV2gs01', 'E1A', 'E1A.5', 'E1B.2', 'E3', 'E3.3', 'E3.4', 'E3.5',
 
 test_data_Nprod <- list()
 cor_matrix_Nprod <- list()
+
+notAAVcells <- list()
+for (i in 1:length(object_list)){
+  notAAVcells[[i]] <- WhichCells(object_list[[i]], expression = AAV2gs01 < 0.049)
+}
+
 
 ##Calculate correlation matrix of all by all viral genes - Pearson ----------
 for (i in 1:length(object_list)){
@@ -459,7 +459,7 @@ ggsave('output/AdVstage/18hpos-Nprod_heatmap_corviralgenes-spearman.pdf')
 
 
 
-#1.3. Selected AdV genes------------
+#3. Scatter plots of AdV genes------------
 genesplot <- c('GFP-T2A-BCR', 'E1A', 'E1A.5', 'E1B.2', 'E3', 'E3.3', 'E3.4', 'E3.5', 
               'E2B', 'E2B.1', 'E2B.2', 'DBP-Late', 'E4', 'E4.3', 'E4.4', 'E4.5', 
               'E4.6', 'E4.7', 'E4-DBP',
@@ -472,6 +472,7 @@ genesname <- c('GFP-T2A-BCR', 'E1A', 'E1A-5', 'E1B-2', 'E3', 'E3-3', 'E3-4', 'E3
                'IX', 'L1-6K', 'L2', 'L3', 'L4', 'E3-Fiber', 'UXP',
                'ML-L0', 'IVa2')
 
+##All by all genes
 for (i in 1:3) {
   for (j in 1:length(genesplot)) {
     counts <- FetchData(object_list[[i]], vars = genesplot[j], layer = 'data', cells = AAVcells[[i]])
@@ -512,20 +513,24 @@ for (i in 1:3) {
   }
 }
 
-FeatureScatter(object_list[[3]], 'AAV2gs01', 'GFP-T2A-BCR', cols = c('gray20', '#E34A33'), group.by = 'AAV') +
-  NoLegend()
 
+##Selected
 obj_count <- 3
-FeatureScatter(object_list[[obj_count]], 'AAV2gs01', 'GFP-T2A-BCR', cells = AAVcells[[obj_count]], cols = '#E34A33') +
+FeatureScatter(object_list[[obj_count]], 
+               'AAV2gs01', 
+               'GFP-T2A-BCR', 
+               cells = AAVcells[[obj_count]], 
+               cols = '#E34A33') +
   NoLegend() +
   theme(aspect.ratio=1)
 
 
-
+#4. Violin plots of AdV genes --------------
 obj_count <- 3
 gene_list_input <- c('E3.3', 'E3.4', 'L3', 'E3-Fiber')
 ident_test_input <- list(c('Producer', 'Non-producer'))
 
+##Make plots
 p1 <- VlnPlot(object_list[[obj_count]], 
         features = gene_list_input[1],
         group.by = "AAV",
@@ -585,12 +590,12 @@ p4 <- VlnPlot(object_list[[obj_count]],
 
 wrap_plots(p1, p2, p3, p4)
 
-expdata_prod <- FetchData(
-  object_list[[obj_count]],
-  vars = gene_list_input,
-  cells = AAVcells[[obj_count]],
-  layer = 'data',
-  clean = TRUE)
+##Extract data
+expdata_prod <- FetchData(object_list[[obj_count]],
+                          vars = gene_list_input,
+                          cells = AAVcells[[obj_count]],
+                          layer = 'data',
+                          clean = TRUE)
 median(expdata_prod[[1]])
 mean(expdata_prod[[1]])
 
@@ -603,12 +608,12 @@ mean(expdata_prod[[3]])
 median(expdata_prod[[4]])
 mean(expdata_prod[[4]])
 
-expdata_nonprod <- FetchData(
-  object_list[[obj_count]],
-  vars = gene_list_input,
-  cells = notAAVcells[[obj_count]],
-  layer = 'data',
-  clean = TRUE)
+
+expdata_nonprod <- FetchData(object_list[[obj_count]],
+                             vars = gene_list_input,
+                             cells = notAAVcells[[obj_count]],
+                             layer = 'data',
+                             clean = TRUE)
 median(expdata_nonprod[[1]])
 mean(expdata_nonprod[[1]])
 
@@ -622,7 +627,9 @@ median(expdata_nonprod[[4]])
 mean(expdata_nonprod[[4]])
 
 
-#1.4. GROUPED - Comparison of AdV gene expression with housekeeping and along time-----------
+
+
+#5. GROUPED - Comparison of AdV gene expression with housekeeping and along time-----------
 hiprod_full <- readRDS(file='data/processed_2/hiprod_full.rds')
 Idents(hiprod_full) <- 'AAV'
 
@@ -729,143 +736,3 @@ write.xlsx(CTMs_2,
 
 
 
-#1.5. GROUPED: comparison of AdV genes and gene score across samples------
-p1 <- VlnPlot(hiprod_full, 
-        features = c('EarlyGenes_UCell', 'LateGenes_UCell'),
-        group.by = "orig.ident",
-        pt.size = 0,
-        cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
-        ncol = 1) &
-  geom_boxplot(width=0.1, fill="white")
-p1
-ggsave('output/AdVstage/all_Vln_EarlyLatescores.pdf')
-
-
-VlnPlot(hiprod_full, 
-        features = 'E1A.5',
-        group.by = "orig.ident",
-        pt.size = 0,
-        cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
-        ncol = 1) &
-  geom_boxplot(width=0.1, fill="white")
-
-
-VlnPlot(hiprod_full, 
-        features = 'L4',
-        group.by = "orig.ident",
-        pt.size = 0,
-        cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
-        ncol = 1) &
-  geom_boxplot(width=0.1, fill="white")
-
-
-
-
-results_wilcox <- list()
-
-##Statistics for plot of Early Genes
-Idents(hiprod_full) <- 'orig.ident'
-expressiondata <- data.frame(cellID = rownames(p1[[1]]$data),
-                             EarlyGenes_UCell = p1[[1]]$data$EarlyGenes_UCell,
-                             ident = p1[[1]]$data$ident) %>%
-  pivot_wider(names_from = ident, values_from = EarlyGenes_UCell)
-results_wilcox[[1]] <- wilcox.test(expressiondata$t12H_inf_neg, expressiondata$t12H_inf_pos, alternative = "two.sided")
-results_wilcox[[2]] <- wilcox.test(expressiondata$t18H_inf_neg, expressiondata$t18H_inf_pos, alternative = "two.sided")
-results_wilcox[[3]] <- wilcox.test(expressiondata$t12H_inf_neg, expressiondata$t18H_inf_neg, alternative = "two.sided")
-results_wilcox[[4]] <- wilcox.test(expressiondata$t12H_inf_pos, expressiondata$t18H_inf_pos, alternative = "two.sided")
-
-results_wilcox[[4]]
-
-##Statistics for plot of Late Genes
-expressiondata <- data.frame(cellID = rownames(p1[[2]]$data),
-                             LateGenes_UCell = p1[[2]]$data$LateGenes_UCell,
-                             ident = p1[[2]]$data$ident) %>%
-  pivot_wider(names_from = ident, values_from = LateGenes_UCell)
-results_wilcox[[1]] <- wilcox.test(expressiondata$t12H_inf_neg, expressiondata$t12H_inf_pos, alternative = "two.sided")
-results_wilcox[[2]] <- wilcox.test(expressiondata$t18H_inf_neg, expressiondata$t18H_inf_pos, alternative = "two.sided")
-results_wilcox[[3]] <- wilcox.test(expressiondata$t12H_inf_neg, expressiondata$t18H_inf_neg, alternative = "two.sided")
-results_wilcox[[4]] <- wilcox.test(expressiondata$t12H_inf_pos, expressiondata$t18H_inf_pos, alternative = "two.sided")
-
-results_wilcox[[4]]
-
-
-#1.6. GROUPED: comparison of gene score across samples by AAV status------
-
-Idents(hiprod_full) <- 'orig.ident'
-hiprod_prod <- subset(hiprod_full, subset=(AAV2gs01>0.049))
-hiprod_Nprod <- subset(hiprod_full, subset=(AAV2gs01<=0.049))
-rm(hiprod_full)
-
-p1 <- VlnPlot(hiprod_prod, 
-              features = c('EarlyGenes_UCell'),
-              group.by = 'orig.ident',
-              y.max = 0.7,
-              pt.size = 0,
-              cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
-              ncol = 1) &
-  geom_boxplot(width=0.1, fill="white") &
-  NoLegend() &
-  labs(title = 'Early Gene score - producer cells')
-
-
-p2 <- VlnPlot(hiprod_prod, 
-              features = c('LateGenes_UCell'),
-              group.by = 'orig.ident',
-              y.max = 1,
-              pt.size = 0,
-              cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
-              ncol = 1) &
-  geom_boxplot(width=0.1, fill="white") &
-  NoLegend() &
-  labs(title = 'Late Gene score - producer cells')
-
-p3 <- VlnPlot(hiprod_Nprod, 
-              features = c('EarlyGenes_UCell'),
-              group.by = 'orig.ident',
-              y.max = 0.7,
-              pt.size = 0,
-              cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
-              ncol = 1) &
-  geom_boxplot(width=0.1, fill="white") &
-  NoLegend() &
-  labs(title = 'Early Gene score - non-producer cells')
-
-p4 <- VlnPlot(hiprod_Nprod, 
-              features = c('LateGenes_UCell'),
-              group.by = 'orig.ident',
-              y.max = 1,
-              pt.size = 0,
-              cols = c('gray35', '#E6A8B5', '#F4D35E', '#A7C5EB', '#8BAF9F', '#7B3B8B', '#B78B56'),
-              ncol = 1) &
-  geom_boxplot(width=0.1, fill="white")&
-  NoLegend() &
-  labs(title = 'Late Gene score - non-producer cells')
-
-expressiondata1 <- data.frame(cellID = rownames(p1[[1]]$data), #Prod Early
-                             EarlyGenes_UCell = p1[[1]]$data$EarlyGenes_UCell,
-                             ident = p1[[1]]$data$ident) %>%
-  pivot_wider(names_from = ident, values_from = EarlyGenes_UCell)
-
-expressiondata2 <- data.frame(cellID = rownames(p2[[1]]$data), #Prod Late
-                             LateGenes_UCell = p2[[1]]$data$LateGenes_UCell,
-                             ident = p2[[1]]$data$ident) %>%
-  pivot_wider(names_from = ident, values_from = LateGenes_UCell)
-
-expressiondata3 <- data.frame(cellID = rownames(p3[[1]]$data), #N-Prod Early
-                              EarlyGenes_UCell = p3[[1]]$data$EarlyGenes_UCell,
-                             ident = p3[[1]]$data$ident) %>%
-  pivot_wider(names_from = ident, values_from = EarlyGenes_UCell)
-
-expressiondata4 <- data.frame(cellID = rownames(p4[[1]]$data), #N-Prod Late
-                             LateGenes_UCell = p4[[1]]$data$LateGenes_UCell,
-                             ident = p4[[1]]$data$ident) %>%
-  pivot_wider(names_from = ident, values_from = LateGenes_UCell)
-
-
-results_wilcox <- list()
-results_wilcox[[1]] <- wilcox.test(expressiondata1$t18H_inf_neg, expressiondata1$t18H_inf_pos, alternative = "two.sided") #18hpos vs neg in producers, EarlyGenes
-results_wilcox[[2]] <- wilcox.test(expressiondata3$t18H_inf_neg, expressiondata3$t18H_inf_pos, alternative = "two.sided") #18hpos vs neg in non-producers, EarlyGenes
-results_wilcox[[3]] <- wilcox.test(expressiondata2$t18H_inf_neg, expressiondata2$t18H_inf_pos, alternative = "two.sided") #18hpos vs neg in producers, LateGenes
-results_wilcox[[4]] <- wilcox.test(expressiondata4$t18H_inf_neg, expressiondata4$t18H_inf_pos, alternative = "two.sided") #18hpos vs neg in non-producers, LateGenes
-
-results_wilcox[[4]]

@@ -1,3 +1,11 @@
+#Title: Cell cycle effect
+#Author: Sofia Batalha, 2025
+
+#Description: calculations and visualizations to assess the effect of cell cycle 
+#on rAAV productivity.
+
+
+### REQUIRED LIBRARIES ###
 library(BiocManager)
 library(tidyverse)
 library(xlsx)
@@ -6,34 +14,25 @@ library(cowplot)
 library(RColorBrewer)
 library(viridis)
 library(Seurat)
-library(ggpubr)
-library(svglite)
+library(stats)
 
 
-#LOAD------------
+
+#0. SAMPLES & DIRECTORIES-----
 samples <- c('t12H_inf_pos', 't18H_inf_neg', 't18H_inf_pos')
 
-#With viral gene signature scores (from filtered barcode matrices)
+dir_processed <- "data/processed_2/"
+
+
+#1. Load datasets into a list-------------
 object_list <- list()
+
 for (i in 1:length(samples)) {
-  object_list[[i]] <- readRDS(file = paste0('data/processed_2/1_Clustering/', samples[[i]], '_virusscores.rds'))
+  object_list[[i]] <- readRDS(file = paste0(dir_processed, samples[[i]], '.rds'))
 }
 
-#Single samples
-t12H_inf_pos_virusscores <- readRDS("data/processed_2/1_Clustering/t12H_inf_pos_virusscores.rds")
-t18H_inf_neg_virusscores <- readRDS("data/processed_2/1_Clustering/t18H_inf_neg_virusscores.rds")
-t18H_inf_pos_virusscores <- readRDS("data/processed_2/1_Clustering/t18H_inf_pos_virusscores.rds")
 
-
-#SAVE------------
-saveRDS(t12H_inf_pos_virusscores, file = 'data/processed_2/1_Clustering/t12H_inf_pos_virusscores.rds')
-saveRDS(t18H_inf_neg_virusscores, file = 'data/processed_2/1_Clustering/t18H_inf_neg_virusscores.rds')
-saveRDS(t18H_inf_pos_virusscores, file = 'data/processed_2/1_Clustering/t18H_inf_pos_virusscores.rds')
-
-#1. Effect of cell cycle------------
-DimPlot(object_list[[1]], reduction = "umap", group.by = 'AAV', cols = c('gray93', '#E34A33'))
-countclustercells <- list()
-
+#1. Cell counts per cell cycle phase and producer status------------
 for (i in 1:length(object_list)) {
   countclustercells[[i]] <- FetchData(object_list[[i]], vars = c("Phase", "AAV")) %>%
     dplyr::count(Phase, AAV) %>%
@@ -50,11 +49,9 @@ for (i in 1:length(object_list)) {
   }
 }
 
-countclustercells[[2]]
+
 
 ##1.1. Chi-sq test of independence -------------
-library(stats)
-
 comparisons <- c('t12H_inf_pos', 't18H_inf_neg', 't18H_inf_pos',
                  '0vs12h', '12NInf_DMSOvsnot', '12Inf_DMSOvsnot',
                  '18Inf_DMSOvsnot', 'Inf_12vs18', 'InfDMSO_12vs18',
@@ -70,10 +67,6 @@ mat_test <- mat_test[,2:4]
 chisq_res <- chisq.test(mat_test)
 chisq_res
 chisq_res$p.value
-
-
-
-
 
 
 
@@ -114,15 +107,17 @@ p_18hpos$layers[[2]]$aes_params$alpha <- 0.2
 p_18hpos
 ggsave('output/CellCycle/18hpos_Vln_AAVbyCellCycle.pdf')
 
-#Statistics
+p_18hpos <- VlnPlot(t18H_AAV, 
+                    features = 'AAV2gs01',
+                    group.by = "Phase",
+                    y.max = 4.5,
+                    cols = c('#55A0FB', '#05BE78', '#C0C000')) + 
+  geom_boxplot(width=0.2, fill="white") +
+  labs(title = 'AAV expression (t18H_inf_pos)')
+p_18hpos
 
-# expressiondata <- pivot_wider(p_18hpos$data,
-#                               names_from = ident,
-#                               values_from = AAV2gs01)
-# head(expressiondata$G1[[1]], 5)
-# wilcox.test(expressiondata$G1[[1]], expressiondata$G2M[[1]], alternative = "two.sided")
 
-
+##Statistics
 results_wilcox <- list()
 
 expressiondata <- data.frame(cellID = rownames(p_12hpos$data),
@@ -133,7 +128,6 @@ results_wilcox[[1]] <- wilcox.test(expressiondata$G1, expressiondata$G2M, altern
 results_wilcox[[2]] <- wilcox.test(expressiondata$G1, expressiondata$S, alternative = "two.sided")
 results_wilcox[[3]] <- wilcox.test(expressiondata$S, expressiondata$G2M, alternative = "two.sided")
 
-results_wilcox[[3]]
 
 
 expressiondata <- data.frame(cellID = rownames(p_18hneg$data),
@@ -144,7 +138,6 @@ results_wilcox[[1]] <- wilcox.test(expressiondata$G1, expressiondata$G2M, altern
 results_wilcox[[2]] <- wilcox.test(expressiondata$G1, expressiondata$S, alternative = "two.sided")
 results_wilcox[[3]] <- wilcox.test(expressiondata$S, expressiondata$G2M, alternative = "two.sided")
 
-results_wilcox[[3]]
 
 
 expressiondata <- data.frame(cellID = rownames(p_18hpos$data),
@@ -155,54 +148,9 @@ results_wilcox[[1]] <- wilcox.test(expressiondata$G1, expressiondata$G2M, altern
 results_wilcox[[2]] <- wilcox.test(expressiondata$G1, expressiondata$S, alternative = "two.sided")
 results_wilcox[[3]] <- wilcox.test(expressiondata$S, expressiondata$G2M, alternative = "two.sided")
 
-results_wilcox[[3]]
+
+median(na.omit(expressiondata$G2M)) #18hpos: 1.12
+median(na.omit(expressiondata$S)) #18hpos: 1.32
+median(na.omit(expressiondata$G1)) #18hpos: 1.35
 
 
-
-#UMAPS ----------
-t18H_inf_pos <- readRDS("data/processed_2/t18H_inf_pos.rds")
-
-AAVcells <- WhichCells(t18H_inf_pos, expression = AAV2gs01 > 0.049)
-notAAVcells <- WhichCells(t18H_inf_pos, expression = AAV2gs01 < 0.049)
-t18H_inf_pos@meta.data$AAV <- ifelse(colnames(t18H_inf_pos) %in% AAVcells, "Producer", "Non-producer")
-
-
-FeaturePlot(object = t18H_inf_pos, 
-            reduction = "umap", 
-            features = 'AAV2gs01',
-            split.by = 'AAV',
-            order = TRUE, 
-            label = F) +
-  theme(aspect.ratio=1) +
-  labs(title = 'AAV exp - 18hpi DMSO-pos',
-       x = 'UMAP 1',
-       y = 'UMAP 2') +
-  scale_colour_gradientn(colours = brewer.pal(n = 7, name = "Reds"), na.value = "grey50")
-ggsave(paste0('output/CellCycle/18hpos_UMAP_AAV.png'))
-
-FeaturePlot(object = t18H_inf_pos, 
-            reduction = "umap", 
-            features = 'AAV2gs01',
-            cells = AAVcells,
-            order = TRUE, 
-            label = F) +
-  theme(aspect.ratio=1) +
-  labs(title = 'AAV exp - 18hpi pos - Prod',
-       x = 'UMAP 1',
-       y = 'UMAP 2') +
-  scale_colour_gradientn(colours = brewer.pal(n = 7, name = "Reds"), na.value = "grey50")
-ggsave('output/CellCycle/18hpos_UMAP_AAV-scale.png')
-
-
-
-DimPlot(t18H_inf_pos, 
-        reduction = "umap", 
-        group.by = "Phase",
-        split.by = 'AAV',
-        cols = c('#55A0FB', '#05BE78', 'maroon'),
-        pt.size = 1) &
-  theme(aspect.ratio = 1) &
-  labs(title = 'Cell cycle - 18hpi pos',
-       x = 'UMAP 1',
-       y = 'UMAP 2')
-ggsave('output/CellCycle/18hpos_UMAP_cellcycle.png')

@@ -1,3 +1,10 @@
+#Title: Differential gene expression
+#Author: Sofia Batalha, 2025
+
+#Description: 
+
+
+### REQUIRED LIBRARIES ###
 library(BiocManager)
 library(tidyverse)
 library(xlsx)
@@ -346,7 +353,7 @@ gene_names_up
 ##2. GO over-representation analysis--------------
 #keytypes(org.Hs.eg.db) #view keytypes accepted
 
-GOenrichment <- enrichGO(gene = DE_up_18pos[,1],
+GOenrichment <- enrichGO(gene = gene_names_up,
                          OrgDb = org.Hs.eg.db,
                          keyType = "SYMBOL",
                          ont = "BP", #MF, BP, CC 
@@ -400,6 +407,28 @@ write.xlsx(GOenrichment_simp@result,
            file = "output/DEG/GeneOntology/t18h_inf_pos_20251016.xlsx",
            sheetName = 'Prod_BP',
            append = TRUE)
+
+
+
+### core plotting function (broken down from barplot.enrichResult at YuLab-SMU/enrichplot) ###
+df <- fortify(GOenrichment_simp, showCategory=18, by='Count')
+
+ggplot(df, aes(x = .data[['Count']], y = .data[["Description"]], fill = .data[["p.adjust"]])) +
+  geom_col() + 
+  scale_y_discrete() +
+  set_enrichplot_color(type = "fill", name = "p.adjust") + #to order legend values from min to max
+  labs(x = "Number of genes",
+       y = NULL,
+       fill = 'Adj p',
+       title = paste0(samples[sample_count], ' - enriched in PRODUCERS (GO - BP)')) +
+  theme(axis.text.y = element_text(size = 9),
+        axis.text.x = element_text(size = 10),
+        axis.title.x = element_text(size = 10),
+        legend.text = element_text(size = 10),
+        legend.title = element_text(size = 10)) +
+  viridis::scale_fill_viridis()
+
+
 
 ##3. GSEA - Gene Ontology database ---------
 GOgsea <- gseGO(geneList = gene_list,
@@ -563,4 +592,36 @@ ggsave(paste0('output/DEG/MSigDB/', samples[sample_count], '_H_gsea.pdf'),
        height = 5.2,
        units = "in",
        dpi = 300)
+
+
+
+#6. IPA results --------
+
+IPA_results <- read.xlsx(file = 'output/IPA_FilipaMoura/Functions_prod_vs_non_prod_18h_filtered_p_value_and_z_score_with_main_group.xlsx', 
+                         sheetName = '18h_pos_prod_p')
+
+IPA_results <- read.xlsx(file = 'output/IPA_FilipaMoura/Functions_prod_vs_non_prod_18h_filtered_p_value_and_z_score_with_main_group.xlsx', 
+                         sheetName = '18h_pos_nonprod_p')
+
+
+IPA_results %>%
+  mutate(Diseases_and_Bio_Functions = fct_reorder(Diseases_and_Bio_Functions, Zscore)) %>%
+  ggplot(aes(x = .data[['Zscore']], 
+             y = .data[["Diseases_and_Bio_Functions"]], 
+             fill = .data[["pvalue"]])) +
+  geom_col() + 
+  scale_y_discrete() +
+  set_enrichplot_color(type = "fill", name = "pvalue") + #to order legend values from min to max
+  labs(x = "Z-score",
+       y = NULL,
+       fill = 'p value',
+       title = '18h DMSOpos - enriched in PRODUCERS (IPA)') +
+  theme(axis.text.y = element_text(size = 9),
+        axis.text.x = element_text(size = 10),
+        axis.title.x = element_text(size = 10),
+        legend.text = element_text(size = 10),
+        legend.title = element_text(size = 10)) +
+  viridis::scale_fill_viridis()
+
+
 

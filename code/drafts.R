@@ -12,9 +12,6 @@
 
 
 
-
-
-
 advfeatures <- read.xlsx(file = 'data/metadata/AdVgenes_annotation.xlsx',
                          sheetIndex = 3)
 advfeatures <- advfeatures$feature_name

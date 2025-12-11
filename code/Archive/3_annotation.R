@@ -5,10 +5,8 @@ library(cowplot)
 library(RColorBrewer)
 library(viridis)
 library(Seurat)
-library(clustree)
-library(cluster)
 library(UCell)
-library(ggpubr)
+
 
 #LOAD------------
 samples <- c('t0H', 't12H_inf_neg', 't12H_inf_pos', 't12H_notinf_neg', 
@@ -86,7 +84,6 @@ VlnPlot(object_list[[7]], features = c('AAV2gs01'), group.by = 'orig.ident') +
   NoLegend() +
   geom_hline(yintercept=0.05)
 
-##2024-10-09
 
 #Visualization ----------
 #Prod vs N-Prod in PCA space
